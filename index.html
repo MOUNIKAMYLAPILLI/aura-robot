@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>Aura Robot - Face & AI</title>
+  <title>Aura Robot - Face & AI (v8)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
     body {
@@ -17,26 +17,28 @@
       align-items: center;
       justify-content: center;
       min-height: 100vh;
-      padding: 20px;
+      padding: 16px;
       text-align: center;
       overflow: hidden;
     }
 
+    /* BIG Animated Face */
     .face {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 32px;
-      margin-bottom: 28px;
+      gap: 40px;
+      margin-bottom: 32px;
+      transition: all 0.3s ease;
     }
-    .eyes { display: flex; gap: 64px; }
+    .eyes { display: flex; gap: 78px; }
     .eye {
-      width: 96px;
-      height: 96px;
+      width: 136px;
+      height: 136px;
       background: radial-gradient(circle, #80f0ff 0%, #00e5ff 65%, #0099cc 100%);
       border-radius: 50%;
-      box-shadow: 0 0 36px #00e5ff, 0 0 80px rgba(0, 229, 255, 0.45);
+      box-shadow: 0 0 46px #00e5ff, 0 0 100px rgba(0, 229, 255, 0.5);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -45,65 +47,139 @@
     }
     .eye::after {
       content: '';
-      width: 28px;
-      height: 28px;
+      width: 40px;
+      height: 40px;
       background: #060b16;
       border-radius: 50%;
-    }
-    .listening .eye {
-      background: radial-gradient(circle, #86efac 0%, #22c55e 70%, #15803d 100%);
-      box-shadow: 0 0 40px #22c55e, 0 0 80px rgba(34, 197, 94, 0.45);
-      transform: scale(1.08);
-    }
-    .thinking .eye {
-      background: radial-gradient(circle, #fde047 0%, #eab308 70%, #a16207 100%);
-      box-shadow: 0 0 40px #eab308, 0 0 80px rgba(234, 179, 8, 0.45);
-    }
-    .speaking .eye {
-      background: radial-gradient(circle, #d8b4fe 0%, #a855f7 70%, #6b21a8 100%);
-      box-shadow: 0 0 40px #a855f7, 0 0 80px rgba(168, 85, 247, 0.45);
-    }
-    @keyframes blink {
-      0%, 92%, 100% { transform: scaleY(1); }
-      95% { transform: scaleY(0.1); }
+      transition: all 0.2s ease;
     }
 
+    /* Mouth */
     .mouth {
-      width: 72px;
-      height: 16px;
-      border-bottom: 6px solid #00e5ff;
-      border-radius: 0 0 40px 40px;
-      box-shadow: 0 8px 18px rgba(0, 229, 255, 0.5);
+      width: 104px;
+      height: 22px;
+      border-bottom: 8px solid #00e5ff;
+      border-radius: 0 0 56px 56px;
+      box-shadow: 0 10px 24px rgba(0, 229, 255, 0.55);
       transition: all 0.2s ease;
+    }
+
+    /* Expressions */
+    .listening .eye {
+      background: radial-gradient(circle, #86efac 0%, #22c55e 70%, #15803d 100%);
+      box-shadow: 0 0 50px #22c55e, 0 0 100px rgba(34, 197, 94, 0.5);
+      transform: scale(1.08);
+    }
+    .listening .mouth {
+      border-bottom-color: #22c55e;
+      box-shadow: 0 10px 24px rgba(34, 197, 94, 0.5);
+    }
+
+    .thinking .eye {
+      background: radial-gradient(circle, #fde047 0%, #eab308 70%, #a16207 100%);
+      box-shadow: 0 0 50px #eab308, 0 0 100px rgba(234, 179, 8, 0.5);
+    }
+    .thinking .mouth {
+      width: 60px;
+      height: 10px;
+      border-bottom: 6px solid #eab308;
+      border-radius: 0;
+      box-shadow: 0 6px 16px rgba(234, 179, 8, 0.45);
+    }
+
+    .speaking .eye {
+      background: radial-gradient(circle, #d8b4fe 0%, #a855f7 70%, #6b21a8 100%);
+      box-shadow: 0 0 50px #a855f7, 0 0 100px rgba(168, 85, 247, 0.5);
     }
     .speaking .mouth {
       border: none;
       background: #a855f7;
-      border-radius: 24px;
-      box-shadow: 0 0 24px #a855f7;
-      animation: talk 0.28s infinite alternate;
+      border-radius: 30px;
+      box-shadow: 0 0 30px #a855f7;
+      animation: talk 0.25s infinite alternate;
+    }
+
+    .happy .eye {
+      height: 70px;
+      border-radius: 136px 136px 26px 26px;
+      background: radial-gradient(circle, #fef08a 0%, #facc15 70%, #ca8a04 100%);
+      box-shadow: 0 0 48px #facc15;
+    }
+    .happy .eye::after { display: none; }
+    .happy .mouth {
+      width: 120px;
+      height: 46px;
+      border-bottom: 10px solid #facc15;
+      border-radius: 0 0 64px 64px;
+      box-shadow: 0 10px 26px rgba(250, 204, 21, 0.55);
+    }
+
+    .sad .eye {
+      background: radial-gradient(circle, #93c5fd 0%, #3b82f6 70%, #1d4ed8 100%);
+      box-shadow: 0 0 44px #3b82f6;
+      transform: scaleY(0.72);
+    }
+    .sad .mouth {
+      width: 96px;
+      border-bottom: none;
+      border-top: 8px solid #3b82f6;
+      border-radius: 56px 56px 0 0;
+      margin-top: 12px;
+      box-shadow: 0 -8px 20px rgba(59, 130, 246, 0.5);
+    }
+
+    .surprised .eye {
+      transform: scale(1.18);
+      background: radial-gradient(circle, #fda4af 0%, #f43f5e 70%, #be123c 100%);
+      box-shadow: 0 0 54px #f43f5e;
+    }
+    .surprised .mouth {
+      width: 48px;
+      height: 48px;
+      border: 7px solid #f43f5e;
+      border-radius: 50%;
+      box-shadow: 0 0 26px rgba(244, 63, 94, 0.6);
+    }
+
+    .angry .eye {
+      height: 82px;
+      background: radial-gradient(circle, #fca5a5 0%, #ef4444 70%, #b91c1c 100%);
+      box-shadow: 0 0 50px #ef4444;
+      border-radius: 28px 28px 90px 90px;
+    }
+    .angry .mouth {
+      width: 90px;
+      border-bottom: none;
+      border-top: 8px solid #ef4444;
+      border-radius: 40px 40px 0 0;
+      box-shadow: 0 -8px 20px rgba(239, 68, 68, 0.5);
+    }
+
+    @keyframes blink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.1); }
     }
     @keyframes talk {
-      from { height: 12px; width: 64px; }
-      to { height: 34px; width: 82px; }
+      from { height: 18px; width: 88px; }
+      to { height: 48px; width: 112px; }
     }
 
     .reply-box {
-      font-size: 1.02rem;
+      font-size: 1.05rem;
       color: #e2e8f0;
-      min-height: 52px;
-      max-width: 480px;
+      min-height: 54px;
+      max-width: 520px;
       margin-bottom: 18px;
       line-height: 1.5;
-      padding: 0 8px;
+      padding: 0 10px;
     }
 
     .key-box {
       display: none;
       gap: 8px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       width: 100%;
-      max-width: 400px;
+      max-width: 420px;
       justify-content: center;
     }
     .key-box.show { display: flex; }
@@ -120,12 +196,12 @@
 
     .controls {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
       justify-content: center;
     }
     button {
-      padding: 11px 22px;
+      padding: 10px 20px;
       font-size: 0.95rem;
       font-weight: 600;
       color: #00e5ff;
@@ -133,7 +209,6 @@
       border: 2px solid #00e5ff;
       border-radius: 50px;
       cursor: pointer;
-      box-shadow: 0 0 18px rgba(0, 229, 255, 0.25);
       transition: all 0.2s ease;
     }
     button:active { transform: scale(0.95); }
@@ -147,7 +222,6 @@
       color: #cbd5e1;
       border-color: #475569;
       background: rgba(255, 255, 255, 0.05);
-      box-shadow: none;
     }
     .version-tag {
       position: fixed;
@@ -155,6 +229,12 @@
       right: 14px;
       font-size: 0.72rem;
       color: #475569;
+    }
+
+    @media (max-width: 480px) {
+      .eyes { gap: 48px; }
+      .eye { width: 112px; height: 112px; }
+      .eye::after { width: 32px; height: 32px; }
     }
   </style>
 </head>
@@ -179,11 +259,12 @@
 
   <div class="controls">
     <button id="micBtn" onclick="toggleVoiceMode()">Start Voice</button>
+    <button class="secondary-btn" id="langBtn" onclick="toggleLanguage()">Lang: EN</button>
     <button class="secondary-btn" onclick="toggleFullScreen()">Full Screen</button>
     <button class="secondary-btn" onclick="toggleKeyBox()">API Key</button>
   </div>
 
-  <div class="version-tag">v6 - gemini-3.5-flash-lite</div>
+  <div class="version-tag">v8 - Big Face + Voice Telugu + Expressions</div>
 
   <script>
     const MODEL = 'gemini-3.5-flash-lite';
@@ -192,12 +273,14 @@
     const face = document.getElementById('face');
     const replyBox = document.getElementById('replyBox');
     const micBtn = document.getElementById('micBtn');
+    const langBtn = document.getElementById('langBtn');
     const keyBox = document.getElementById('keyBox');
     const apiKeyInput = document.getElementById('apiKeyInput');
 
     let handsFree = false;
     let isSpeaking = false;
     let isThinking = false;
+    let currentLang = 'en-IN'; // 'en-IN' or 'te-IN'
 
     function getApiKey() {
       return (localStorage.getItem('aura_gemini_key') || '').trim();
@@ -215,9 +298,25 @@
         replyBox.innerText = 'Aura: API key cleared.';
       } else {
         localStorage.setItem('aura_gemini_key', val);
-        replyBox.innerText = 'Aura: API key saved! Tap "Start Voice" once to go hands-free.';
+        replyBox.innerText = 'Aura: API key saved! Tap "Start Voice" once.';
       }
       keyBox.classList.remove('show');
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      langBtn.innerText = lang === 'te-IN' ? 'Lang: తెలుగు' : 'Lang: EN';
+      if (recognition) recognition.lang = lang;
+    }
+
+    function toggleLanguage() {
+      if (currentLang === 'en-IN') {
+        setLanguage('te-IN');
+        replyBox.innerText = 'Aura: ఇప్పుడు తెలుగులో మాట్లాడండి!';
+      } else {
+        setLanguage('en-IN');
+        replyBox.innerText = 'Aura: Switched to English!';
+      }
     }
 
     if (!getApiKey()) {
@@ -238,14 +337,16 @@
 
     if (SpeechRecognition) {
       recognition = new SpeechRecognition();
-      recognition.lang = 'en-IN';
+      recognition.lang = currentLang;
       recognition.interimResults = false;
       recognition.continuous = false;
 
       recognition.onstart = () => {
         if (!isSpeaking && !isThinking) {
           face.className = 'face listening';
-          replyBox.innerText = 'Aura: Listening... speak anytime!';
+          replyBox.innerText = currentLang === 'te-IN'
+            ? 'Aura: వింటున్నాను... మాట్లాడండి!'
+            : 'Aura: Listening... speak anytime!';
         }
       };
 
@@ -267,9 +368,7 @@
       recognition.onend = () => {
         if (handsFree && !isSpeaking && !isThinking) {
           setTimeout(() => {
-            if (handsFree && !isSpeaking && !isThinking) {
-              safeStart();
-            }
+            if (handsFree && !isSpeaking && !isThinking) safeStart();
           }, 300);
         }
       };
@@ -282,7 +381,6 @@
         try { recognition.start(); } catch (err) {}
       }
     }
-
     function safeStop() {
       if (recognition) {
         try { recognition.stop(); } catch (err) {}
@@ -310,7 +408,7 @@
         window.speechSynthesis.cancel();
         isSpeaking = false;
         isThinking = false;
-        replyBox.innerText = 'Aura: Hands-free paused. Tap "Start Voice" to resume.';
+        replyBox.innerText = 'Aura: Hands-free paused.';
       }
     }
 
@@ -318,24 +416,52 @@
       fetch(`${ROBOT_IP}/${cmd}`).catch(() => {});
     }
 
+    function setMoodExpression(text) {
+      const t = text.toLowerCase();
+      if (t.includes('happy') || t.includes('great') || t.includes('awesome') || t.includes('సంతోషం') || t.includes('బాగుంది')) {
+        face.className = 'face happy';
+        return true;
+      } else if (t.includes('sad') || t.includes('sorry') || t.includes('బాధ') || t.includes('క్షమించండి')) {
+        face.className = 'face sad';
+        return true;
+      } else if (t.includes('wow') || t.includes('amazing') || t.includes('surprise') || t.includes('ఆశ్చర్యం')) {
+        face.className = 'face surprised';
+        return true;
+      } else if (t.includes('angry') || t.includes('mad') || t.includes('కోపం')) {
+        face.className = 'face angry';
+        return true;
+      }
+      return false;
+    }
+
     async function handleInput(rawText) {
       const q = rawText.toLowerCase();
 
-      if (q.includes('forward') || q.includes('go straight')) {
+      // Voice Language Switching
+      if (q.includes('speak in telugu') || q.includes('talk in telugu') || q.includes('telugu lo') || q.includes('తెలుగులో')) {
+        setLanguage('te-IN');
+        return respond('సరే! ఇక నుండి నేను తెలుగులో మాట్లాడుతాను.');
+      } else if (q.includes('speak in english') || q.includes('talk in english') || q.includes('english lo') || q.includes('ఇంగ్లీష్')) {
+        setLanguage('en-IN');
+        return respond('Sure! I will speak in English now.');
+      }
+
+      // Motor Commands (English + Telugu)
+      if (q.includes('forward') || q.includes('ముందుకు')) {
         sendCmd('forward');
-        return respond('Moving forward!');
-      } else if (q.includes('back') || q.includes('reverse')) {
+        return respond(currentLang === 'te-IN' ? 'ముందుకు వెళ్తున్నాను!' : 'Moving forward!');
+      } else if (q.includes('back') || q.includes('వెనక్కి')) {
         sendCmd('back');
-        return respond('Moving backward!');
-      } else if (q.includes('left')) {
+        return respond(currentLang === 'te-IN' ? 'వెనక్కి వెళ్తున్నాను!' : 'Moving backward!');
+      } else if (q.includes('left') || q.includes('ఎడమ')) {
         sendCmd('left');
-        return respond('Turning left!');
-      } else if (q.includes('right')) {
+        return respond(currentLang === 'te-IN' ? 'ఎడమ వైపు తిరుగుతున్నాను!' : 'Turning left!');
+      } else if (q.includes('right') || q.includes('కుడి')) {
         sendCmd('right');
-        return respond('Turning right!');
-      } else if (q.includes('stop') || q.includes('halt')) {
+        return respond(currentLang === 'te-IN' ? 'కుడి వైపు తిరుగుతున్నాను!' : 'Turning right!');
+      } else if (q.includes('stop') || q.includes('ఆగు')) {
         sendCmd('stop');
-        return respond('Stopped!');
+        return respond(currentLang === 'te-IN' ? 'ఆగిపోయాను!' : 'Stopped!');
       }
 
       const apiKey = getApiKey();
@@ -347,7 +473,11 @@
       isThinking = true;
       safeStop();
       face.className = 'face thinking';
-      replyBox.innerText = 'Aura: Thinking...';
+      replyBox.innerText = currentLang === 'te-IN' ? 'Aura: ఆలోచిస్తున్నాను...' : 'Aura: Thinking...';
+
+      const langInstruction = currentLang === 'te-IN'
+        ? 'Reply strictly in simple natural Telugu (using Telugu script).'
+        : 'Reply in English.';
 
       try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -357,16 +487,14 @@
           body: JSON.stringify({
             contents: [{
               parts: [{
-                text: `You are Aura, a friendly AI robot assistant built by Mouni. Only mention your name or who built you if the user specifically asks. For all other questions, answer directly and briefly in 1 or 2 short sentences for voice playback without introducing yourself: ${rawText}`
+                text: `You are Aura, a friendly AI robot assistant built by Mouni. Only mention your name or who built you if the user specifically asks. For all other questions, answer directly and briefly in 1 or 2 short sentences for voice playback without introducing yourself. ${langInstruction} User: ${rawText}`
               }]
             }]
           })
         });
 
         const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error?.message || `HTTP ${res.status}`);
-        }
+        if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
         const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || "I didn't get a response.";
         isThinking = false;
         respond(answer.replace(/\*/g, '').trim());
@@ -378,12 +506,13 @@
 
     function respond(text) {
       replyBox.innerText = 'Aura: ' + text;
-      speak(text);
+      const hasMood = setMoodExpression(text);
+      speak(text, hasMood);
     }
 
-    function speak(text) {
+    function speak(text, keepMood = false) {
       if (!('speechSynthesis' in window)) {
-        face.className = 'face';
+        if (!keepMood) face.className = 'face';
         if (handsFree) safeStart();
         return;
       }
@@ -391,17 +520,19 @@
       safeStop();
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'en-IN';
+      utter.lang = currentLang;
       utter.rate = 1;
       utter.pitch = 1.1;
 
-      utter.onstart = () => { face.className = 'face speaking'; };
+      utter.onstart = () => {
+        if (!keepMood) face.className = 'face speaking';
+      };
       utter.onend = () => {
         isSpeaking = false;
-        face.className = 'face';
-        if (handsFree) {
-          setTimeout(() => safeStart(), 350);
-        }
+        setTimeout(() => {
+          face.className = 'face';
+          if (handsFree) safeStart();
+        }, keepMood ? 900 : 300);
       };
       utter.onerror = () => {
         isSpeaking = false;
