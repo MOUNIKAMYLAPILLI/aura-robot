@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Aura Robot - Face & AI</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
@@ -167,7 +169,7 @@
   </div>
 
   <div class="reply-box" id="replyBox">
-    Aura: Tap "Start Voice" and ask me anything!
+    Aura: Tap "Start Voice" once — I will keep listening automatically!
   </div>
 
   <div class="key-box" id="keyBox">
@@ -176,12 +178,12 @@
   </div>
 
   <div class="controls">
-    <button id="micBtn" onclick="startListening()">Start Voice</button>
+    <button id="micBtn" onclick="toggleVoiceMode()">Start Voice</button>
     <button class="secondary-btn" onclick="toggleFullScreen()">Full Screen</button>
     <button class="secondary-btn" onclick="toggleKeyBox()">API Key</button>
   </div>
 
-  <div class="version-tag">v3 - gemini-3.5-flash-lite</div>
+  <div class="version-tag">v6 - gemini-3.5-flash-lite</div>
 
   <script>
     const MODEL = 'gemini-3.5-flash-lite';
@@ -192,6 +194,10 @@
     const micBtn = document.getElementById('micBtn');
     const keyBox = document.getElementById('keyBox');
     const apiKeyInput = document.getElementById('apiKeyInput');
+
+    let handsFree = false;
+    let isSpeaking = false;
+    let isThinking = false;
 
     function getApiKey() {
       return (localStorage.getItem('aura_gemini_key') || '').trim();
@@ -209,7 +215,7 @@
         replyBox.innerText = 'Aura: API key cleared.';
       } else {
         localStorage.setItem('aura_gemini_key', val);
-        replyBox.innerText = 'Aura: API key saved! Now tap "Start Voice".';
+        replyBox.innerText = 'Aura: API key saved! Tap "Start Voice" once to go hands-free.';
       }
       keyBox.classList.remove('show');
     }
@@ -234,38 +240,77 @@
       recognition = new SpeechRecognition();
       recognition.lang = 'en-IN';
       recognition.interimResults = false;
+      recognition.continuous = false;
 
       recognition.onstart = () => {
-        face.className = 'face listening';
-        micBtn.classList.add('active');
-        micBtn.innerText = 'Listening...';
-        replyBox.innerText = 'Aura: Listening... speak now!';
+        if (!isSpeaking && !isThinking) {
+          face.className = 'face listening';
+          replyBox.innerText = 'Aura: Listening... speak anytime!';
+        }
       };
 
       recognition.onresult = (event) => {
         const text = event.results[0][0].transcript;
-        handleInput(text);
+        if (text && text.trim()) {
+          handleInput(text.trim());
+        }
       };
 
       recognition.onerror = (e) => {
-        face.className = 'face';
-        micBtn.classList.remove('active');
-        micBtn.innerText = 'Start Voice';
-        replyBox.innerText = 'Aura: Mic error (' + e.error + '). Tap Start Voice again!';
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+          handsFree = false;
+          updateMicButton();
+          replyBox.innerText = 'Aura: Mic permission denied. Allow mic in browser settings.';
+        }
       };
 
       recognition.onend = () => {
-        micBtn.classList.remove('active');
-        micBtn.innerText = 'Start Voice';
-        if (face.classList.contains('listening')) face.className = 'face';
+        if (handsFree && !isSpeaking && !isThinking) {
+          setTimeout(() => {
+            if (handsFree && !isSpeaking && !isThinking) {
+              safeStart();
+            }
+          }, 300);
+        }
       };
     } else {
       replyBox.innerText = 'Aura: Voice not supported. Please use Google Chrome!';
     }
 
-    function startListening() {
+    function safeStart() {
       if (recognition) {
         try { recognition.start(); } catch (err) {}
+      }
+    }
+
+    function safeStop() {
+      if (recognition) {
+        try { recognition.stop(); } catch (err) {}
+      }
+    }
+
+    function updateMicButton() {
+      if (handsFree) {
+        micBtn.classList.add('active');
+        micBtn.innerText = 'Listening (Stop)';
+      } else {
+        micBtn.classList.remove('active');
+        micBtn.innerText = 'Start Voice';
+        face.className = 'face';
+      }
+    }
+
+    function toggleVoiceMode() {
+      handsFree = !handsFree;
+      updateMicButton();
+      if (handsFree) {
+        safeStart();
+      } else {
+        safeStop();
+        window.speechSynthesis.cancel();
+        isSpeaking = false;
+        isThinking = false;
+        replyBox.innerText = 'Aura: Hands-free paused. Tap "Start Voice" to resume.';
       }
     }
 
@@ -299,6 +344,8 @@
         return respond('Please paste your Gemini API key and click Save first.');
       }
 
+      isThinking = true;
+      safeStop();
       face.className = 'face thinking';
       replyBox.innerText = 'Aura: Thinking...';
 
@@ -310,7 +357,7 @@
           body: JSON.stringify({
             contents: [{
               parts: [{
-                text: `You are Aura, a friendly AI robot assistant built by Mouni. Answer briefly in 1 or 2 short sentences for voice playback: ${rawText}`
+                text: `You are Aura, a friendly AI robot assistant built by Mouni. Only mention your name or who built you if the user specifically asks. For all other questions, answer directly and briefly in 1 or 2 short sentences for voice playback without introducing yourself: ${rawText}`
               }]
             }]
           })
@@ -321,8 +368,10 @@
           throw new Error(data.error?.message || `HTTP ${res.status}`);
         }
         const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || "I didn't get a response.";
+        isThinking = false;
         respond(answer.replace(/\*/g, '').trim());
       } catch (err) {
+        isThinking = false;
         respond('Error: ' + err.message);
       }
     }
@@ -335,8 +384,11 @@
     function speak(text) {
       if (!('speechSynthesis' in window)) {
         face.className = 'face';
+        if (handsFree) safeStart();
         return;
       }
+      isSpeaking = true;
+      safeStop();
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = 'en-IN';
@@ -344,7 +396,18 @@
       utter.pitch = 1.1;
 
       utter.onstart = () => { face.className = 'face speaking'; };
-      utter.onend = () => { face.className = 'face'; };
+      utter.onend = () => {
+        isSpeaking = false;
+        face.className = 'face';
+        if (handsFree) {
+          setTimeout(() => safeStart(), 350);
+        }
+      };
+      utter.onerror = () => {
+        isSpeaking = false;
+        face.className = 'face';
+        if (handsFree) safeStart();
+      };
       window.speechSynthesis.speak(utter);
     }
   </script>
