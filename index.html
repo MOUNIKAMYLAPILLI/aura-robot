@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>Aura Robot - Face & AI (v8)</title>
+  <title>Aura Robot - Face & AI (v9)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
     body {
@@ -22,23 +22,23 @@
       overflow: hidden;
     }
 
-    /* BIG Animated Face */
+    /* SUPER BIG Animated Face */
     .face {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 40px;
+      gap: 44px;
       margin-bottom: 32px;
       transition: all 0.3s ease;
     }
-    .eyes { display: flex; gap: 78px; }
+    .eyes { display: flex; gap: 90px; }
     .eye {
-      width: 136px;
-      height: 136px;
+      width: 190px;
+      height: 190px;
       background: radial-gradient(circle, #80f0ff 0%, #00e5ff 65%, #0099cc 100%);
       border-radius: 50%;
-      box-shadow: 0 0 46px #00e5ff, 0 0 100px rgba(0, 229, 255, 0.5);
+      box-shadow: 0 0 60px #00e5ff, 0 0 120px rgba(0, 229, 255, 0.55);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -47,8 +47,8 @@
     }
     .eye::after {
       content: '';
-      width: 40px;
-      height: 40px;
+      width: 58px;
+      height: 58px;
       background: #060b16;
       border-radius: 50%;
       transition: all 0.2s ease;
@@ -56,103 +56,103 @@
 
     /* Mouth */
     .mouth {
-      width: 104px;
-      height: 22px;
-      border-bottom: 8px solid #00e5ff;
-      border-radius: 0 0 56px 56px;
-      box-shadow: 0 10px 24px rgba(0, 229, 255, 0.55);
+      width: 116px;
+      height: 24px;
+      border-bottom: 9px solid #00e5ff;
+      border-radius: 0 0 64px 64px;
+      box-shadow: 0 10px 26px rgba(0, 229, 255, 0.55);
       transition: all 0.2s ease;
     }
 
     /* Expressions */
     .listening .eye {
       background: radial-gradient(circle, #86efac 0%, #22c55e 70%, #15803d 100%);
-      box-shadow: 0 0 50px #22c55e, 0 0 100px rgba(34, 197, 94, 0.5);
-      transform: scale(1.08);
+      box-shadow: 0 0 60px #22c55e, 0 0 120px rgba(34, 197, 94, 0.55);
+      transform: scale(1.06);
     }
     .listening .mouth {
       border-bottom-color: #22c55e;
-      box-shadow: 0 10px 24px rgba(34, 197, 94, 0.5);
+      box-shadow: 0 10px 26px rgba(34, 197, 94, 0.5);
     }
 
     .thinking .eye {
       background: radial-gradient(circle, #fde047 0%, #eab308 70%, #a16207 100%);
-      box-shadow: 0 0 50px #eab308, 0 0 100px rgba(234, 179, 8, 0.5);
+      box-shadow: 0 0 60px #eab308, 0 0 120px rgba(234, 179, 8, 0.55);
     }
     .thinking .mouth {
-      width: 60px;
-      height: 10px;
-      border-bottom: 6px solid #eab308;
+      width: 72px;
+      height: 12px;
+      border-bottom: 7px solid #eab308;
       border-radius: 0;
-      box-shadow: 0 6px 16px rgba(234, 179, 8, 0.45);
+      box-shadow: 0 6px 18px rgba(234, 179, 8, 0.5);
     }
 
     .speaking .eye {
       background: radial-gradient(circle, #d8b4fe 0%, #a855f7 70%, #6b21a8 100%);
-      box-shadow: 0 0 50px #a855f7, 0 0 100px rgba(168, 85, 247, 0.5);
+      box-shadow: 0 0 60px #a855f7, 0 0 120px rgba(168, 85, 247, 0.55);
     }
     .speaking .mouth {
       border: none;
       background: #a855f7;
-      border-radius: 30px;
-      box-shadow: 0 0 30px #a855f7;
+      border-radius: 34px;
+      box-shadow: 0 0 34px #a855f7;
       animation: talk 0.25s infinite alternate;
     }
 
     .happy .eye {
-      height: 70px;
-      border-radius: 136px 136px 26px 26px;
+      height: 100px;
+      border-radius: 190px 190px 36px 36px;
       background: radial-gradient(circle, #fef08a 0%, #facc15 70%, #ca8a04 100%);
-      box-shadow: 0 0 48px #facc15;
+      box-shadow: 0 0 60px #facc15;
     }
     .happy .eye::after { display: none; }
     .happy .mouth {
-      width: 120px;
-      height: 46px;
-      border-bottom: 10px solid #facc15;
-      border-radius: 0 0 64px 64px;
-      box-shadow: 0 10px 26px rgba(250, 204, 21, 0.55);
+      width: 136px;
+      height: 52px;
+      border-bottom: 11px solid #facc15;
+      border-radius: 0 0 72px 72px;
+      box-shadow: 0 12px 28px rgba(250, 204, 21, 0.6);
     }
 
     .sad .eye {
       background: radial-gradient(circle, #93c5fd 0%, #3b82f6 70%, #1d4ed8 100%);
-      box-shadow: 0 0 44px #3b82f6;
+      box-shadow: 0 0 56px #3b82f6;
       transform: scaleY(0.72);
     }
     .sad .mouth {
-      width: 96px;
+      width: 110px;
       border-bottom: none;
-      border-top: 8px solid #3b82f6;
-      border-radius: 56px 56px 0 0;
-      margin-top: 12px;
-      box-shadow: 0 -8px 20px rgba(59, 130, 246, 0.5);
+      border-top: 9px solid #3b82f6;
+      border-radius: 64px 64px 0 0;
+      margin-top: 14px;
+      box-shadow: 0 -8px 22px rgba(59, 130, 246, 0.5);
     }
 
     .surprised .eye {
-      transform: scale(1.18);
+      transform: scale(1.16);
       background: radial-gradient(circle, #fda4af 0%, #f43f5e 70%, #be123c 100%);
-      box-shadow: 0 0 54px #f43f5e;
+      box-shadow: 0 0 64px #f43f5e;
     }
     .surprised .mouth {
-      width: 48px;
-      height: 48px;
-      border: 7px solid #f43f5e;
+      width: 56px;
+      height: 56px;
+      border: 8px solid #f43f5e;
       border-radius: 50%;
-      box-shadow: 0 0 26px rgba(244, 63, 94, 0.6);
+      box-shadow: 0 0 28px rgba(244, 63, 94, 0.65);
     }
 
     .angry .eye {
-      height: 82px;
+      height: 118px;
       background: radial-gradient(circle, #fca5a5 0%, #ef4444 70%, #b91c1c 100%);
-      box-shadow: 0 0 50px #ef4444;
-      border-radius: 28px 28px 90px 90px;
+      box-shadow: 0 0 60px #ef4444;
+      border-radius: 32px 32px 110px 110px;
     }
     .angry .mouth {
-      width: 90px;
+      width: 104px;
       border-bottom: none;
-      border-top: 8px solid #ef4444;
-      border-radius: 40px 40px 0 0;
-      box-shadow: 0 -8px 20px rgba(239, 68, 68, 0.5);
+      border-top: 9px solid #ef4444;
+      border-radius: 44px 44px 0 0;
+      box-shadow: 0 -8px 22px rgba(239, 68, 68, 0.55);
     }
 
     @keyframes blink {
@@ -160,8 +160,8 @@
       95% { transform: scaleY(0.1); }
     }
     @keyframes talk {
-      from { height: 18px; width: 88px; }
-      to { height: 48px; width: 112px; }
+      from { height: 20px; width: 96px; }
+      to { height: 52px; width: 124px; }
     }
 
     .reply-box {
@@ -231,10 +231,13 @@
       color: #475569;
     }
 
+    /* Mobile screen size */
     @media (max-width: 480px) {
-      .eyes { gap: 48px; }
-      .eye { width: 112px; height: 112px; }
-      .eye::after { width: 32px; height: 32px; }
+      .eyes { gap: 40px; }
+      .eye { width: 145px; height: 145px; }
+      .eye::after { width: 44px; height: 44px; }
+      .happy .eye { height: 76px; }
+      .angry .eye { height: 90px; }
     }
   </style>
 </head>
@@ -264,7 +267,7 @@
     <button class="secondary-btn" onclick="toggleKeyBox()">API Key</button>
   </div>
 
-  <div class="version-tag">v8 - Big Face + Voice Telugu + Expressions</div>
+  <div class="version-tag">v9 - Big Eyes + Mood Tags + Telugu</div>
 
   <script>
     const MODEL = 'gemini-3.5-flash-lite';
@@ -416,34 +419,16 @@
       fetch(`${ROBOT_IP}/${cmd}`).catch(() => {});
     }
 
-    function setMoodExpression(text) {
-      const t = text.toLowerCase();
-      if (t.includes('happy') || t.includes('great') || t.includes('awesome') || t.includes('సంతోషం') || t.includes('బాగుంది')) {
-        face.className = 'face happy';
-        return true;
-      } else if (t.includes('sad') || t.includes('sorry') || t.includes('బాధ') || t.includes('క్షమించండి')) {
-        face.className = 'face sad';
-        return true;
-      } else if (t.includes('wow') || t.includes('amazing') || t.includes('surprise') || t.includes('ఆశ్చర్యం')) {
-        face.className = 'face surprised';
-        return true;
-      } else if (t.includes('angry') || t.includes('mad') || t.includes('కోపం')) {
-        face.className = 'face angry';
-        return true;
-      }
-      return false;
-    }
-
     async function handleInput(rawText) {
       const q = rawText.toLowerCase();
 
       // Voice Language Switching
       if (q.includes('speak in telugu') || q.includes('talk in telugu') || q.includes('telugu lo') || q.includes('తెలుగులో')) {
         setLanguage('te-IN');
-        return respond('సరే! ఇక నుండి నేను తెలుగులో మాట్లాడుతాను.');
+        return respondWithMood('సరే! ఇక నుండి నేను తెలుగులో మాట్లాడుతాను.', 'happy');
       } else if (q.includes('speak in english') || q.includes('talk in english') || q.includes('english lo') || q.includes('ఇంగ్లీష్')) {
         setLanguage('en-IN');
-        return respond('Sure! I will speak in English now.');
+        return respondWithMood('Sure! I will speak in English now.', 'happy');
       }
 
       // Motor Commands (English + Telugu)
@@ -487,7 +472,7 @@
           body: JSON.stringify({
             contents: [{
               parts: [{
-                text: `You are Aura, a friendly AI robot assistant built by Mouni. Only mention your name or who built you if the user specifically asks. For all other questions, answer directly and briefly in 1 or 2 short sentences for voice playback without introducing yourself. ${langInstruction} User: ${rawText}`
+                text: `You are Aura, a friendly AI robot assistant built by Mouni. Start EVERY reply with exactly one emotion tag in square brackets: [HAPPY], [SAD], [SURPRISED], [ANGRY], or [NORMAL]. Only mention your name or who built you if the user specifically asks. For all other questions, answer directly and briefly in 1 or 2 short sentences for voice playback without introducing yourself. ${langInstruction} User: ${rawText}`
               }]
             }]
           })
@@ -495,19 +480,32 @@
 
         const data = await res.json();
         if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
-        const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || "I didn't get a response.";
+
+        const rawAnswer = data.candidates?.[0]?.content?.parts?.[0]?.text || "[NORMAL] I didn't get a response.";
+        const tagMatch = rawAnswer.match(/^\[(HAPPY|SAD|SURPRISED|ANGRY|NORMAL)\]/i);
+        const mood = tagMatch ? tagMatch[1].toLowerCase() : 'normal';
+        const cleanAnswer = rawAnswer.replace(/^\[(HAPPY|SAD|SURPRISED|ANGRY|NORMAL)\]\s*/i, '').replace(/\*/g, '').trim();
+
         isThinking = false;
-        respond(answer.replace(/\*/g, '').trim());
+        respondWithMood(cleanAnswer, mood);
       } catch (err) {
         isThinking = false;
-        respond('Error: ' + err.message);
+        respondWithMood('Error: ' + err.message, 'sad');
+      }
+    }
+
+    function respondWithMood(text, mood = 'normal') {
+      replyBox.innerText = 'Aura: ' + text;
+      if (mood !== 'normal') {
+        face.className = 'face ' + mood;
+        speak(text, true);
+      } else {
+        speak(text, false);
       }
     }
 
     function respond(text) {
-      replyBox.innerText = 'Aura: ' + text;
-      const hasMood = setMoodExpression(text);
-      speak(text, hasMood);
+      respondWithMood(text, 'normal');
     }
 
     function speak(text, keepMood = false) {
