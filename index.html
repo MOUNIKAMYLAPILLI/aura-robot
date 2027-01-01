@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <title>Aura Robot - Face & AI</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
@@ -19,7 +20,6 @@
       overflow: hidden;
     }
 
-    /* Animated Face Container */
     .face {
       display: flex;
       flex-direction: column;
@@ -66,7 +66,6 @@
       95% { transform: scaleY(0.1); }
     }
 
-    /* Animated Mouth */
     .mouth {
       width: 72px;
       height: 16px;
@@ -87,7 +86,6 @@
       to { height: 34px; width: 82px; }
     }
 
-    /* Status Text */
     .reply-box {
       font-size: 1.02rem;
       color: #e2e8f0;
@@ -98,7 +96,6 @@
       padding: 0 8px;
     }
 
-    /* API Key Box */
     .key-box {
       display: none;
       gap: 8px;
@@ -119,7 +116,6 @@
       outline: none;
     }
 
-    /* Controls */
     .controls {
       display: flex;
       gap: 12px;
@@ -151,6 +147,13 @@
       background: rgba(255, 255, 255, 0.05);
       box-shadow: none;
     }
+    .version-tag {
+      position: fixed;
+      bottom: 10px;
+      right: 14px;
+      font-size: 0.72rem;
+      color: #475569;
+    }
   </style>
 </head>
 <body>
@@ -178,17 +181,20 @@
     <button class="secondary-btn" onclick="toggleKeyBox()">API Key</button>
   </div>
 
+  <div class="version-tag">v3 - gemini-3.5-flash-lite</div>
+
   <script>
+    const MODEL = 'gemini-3.5-flash-lite';
+    const ROBOT_IP = 'http://192.168.4.1';
+
     const face = document.getElementById('face');
     const replyBox = document.getElementById('replyBox');
     const micBtn = document.getElementById('micBtn');
     const keyBox = document.getElementById('keyBox');
     const apiKeyInput = document.getElementById('apiKeyInput');
-    const ROBOT_IP = "http://192.168.4.1";
 
-    // Load saved key from browser storage
     function getApiKey() {
-      return localStorage.getItem('aura_gemini_key') || '';
+      return (localStorage.getItem('aura_gemini_key') || '').trim();
     }
 
     function toggleKeyBox() {
@@ -203,12 +209,11 @@
         replyBox.innerText = 'Aura: API key cleared.';
       } else {
         localStorage.setItem('aura_gemini_key', val);
-        replyBox.innerText = 'Aura: API key saved safely! Now tap "Start Voice".';
+        replyBox.innerText = 'Aura: API key saved! Now tap "Start Voice".';
       }
       keyBox.classList.remove('show');
     }
 
-    // Show key box automatically if no key is saved yet
     if (!getApiKey()) {
       keyBox.classList.add('show');
       replyBox.innerText = 'Aura: Paste your Gemini API key below & click Save!';
@@ -222,7 +227,6 @@
       }
     }
 
-    // Speech Recognition Setup
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
 
@@ -269,64 +273,62 @@
       fetch(`${ROBOT_IP}/${cmd}`).catch(() => {});
     }
 
-    // Handle Movement Commands + Real Gemini AI Answers
     async function handleInput(rawText) {
       const q = rawText.toLowerCase();
 
-      if (q.includes("forward") || q.includes("go straight")) {
-        sendCmd("forward");
-        return respond("Moving forward!");
-      } else if (q.includes("back") || q.includes("reverse")) {
-        sendCmd("back");
-        return respond("Moving backward!");
-      } else if (q.includes("left")) {
-        sendCmd("left");
-        return respond("Turning left!");
-      } else if (q.includes("right")) {
-        sendCmd("right");
-        return respond("Turning right!");
-      } else if (q.includes("stop") || q.includes("halt")) {
-        sendCmd("stop");
-        return respond("Stopped!");
+      if (q.includes('forward') || q.includes('go straight')) {
+        sendCmd('forward');
+        return respond('Moving forward!');
+      } else if (q.includes('back') || q.includes('reverse')) {
+        sendCmd('back');
+        return respond('Moving backward!');
+      } else if (q.includes('left')) {
+        sendCmd('left');
+        return respond('Turning left!');
+      } else if (q.includes('right')) {
+        sendCmd('right');
+        return respond('Turning right!');
+      } else if (q.includes('stop') || q.includes('halt')) {
+        sendCmd('stop');
+        return respond('Stopped!');
       }
 
       const apiKey = getApiKey();
       if (!apiKey) {
         keyBox.classList.add('show');
-        return respond("Please paste your Gemini API key and click Save first.");
+        return respond('Please paste your Gemini API key and click Save first.');
       }
 
       face.className = 'face thinking';
       replyBox.innerText = 'Aura: Thinking...';
 
       try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{
-                parts: [{
-                  text: `You are Aura, a friendly AI robot assistant built by Mouni. Answer briefly in 1 or 2 short sentences for voice playback: ${rawText}`
-                }]
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [{
+                text: `You are Aura, a friendly AI robot assistant built by Mouni. Answer briefly in 1 or 2 short sentences for voice playback: ${rawText}`
               }]
-            })
-          }
-        );
+            }]
+          })
+        });
+
         const data = await res.json();
         if (!res.ok) {
-          throw new Error(data.error?.message || 'API Error');
+          throw new Error(data.error?.message || `HTTP ${res.status}`);
         }
         const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || "I didn't get a response.";
         respond(answer.replace(/\*/g, '').trim());
       } catch (err) {
-        respond("Error: " + err.message);
+        respond('Error: ' + err.message);
       }
     }
 
     function respond(text) {
-      replyBox.innerText = "Aura: " + text;
+      replyBox.innerText = 'Aura: ' + text;
       speak(text);
     }
 
