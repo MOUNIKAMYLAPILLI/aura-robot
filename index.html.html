@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Aura Robot - Face & AI</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #06090f;
+      color: #00e5ff;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Animated Face */
+    .face {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      width: 100%;
+    }
+    .eyes {
+      display: flex;
+      gap: 80px;
+      align-items: center;
+    }
+    .eye {
+      width: 95px;
+      height: 110px;
+      background: #00e5ff;
+      border-radius: 50%;
+      box-shadow: 0 0 35px #00e5ff, inset 0 0 18px #ffffff;
+      position: relative;
+      transition: all 0.25s ease;
+    }
+    .pupil {
+      width: 34px;
+      height: 34px;
+      background: #06090f;
+      border-radius: 50%;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      transition: transform 0.2s ease;
+    }
+
+    /* Blink animation */
+    .eye.blink { height: 10px; border-radius: 10px; }
+
+    /* Listening state (green glow) */
+    body.listening .eye {
+      background: #00ff88;
+      box-shadow: 0 0 40px #00ff88, inset 0 0 15px #fff;
+      transform: scale(1.08);
+    }
+
+    /* Thinking state (purple glow) */
+    body.thinking .eye {
+      background: #a855f7;
+      box-shadow: 0 0 40px #a855f7, inset 0 0 15px #fff;
+    }
+
+    /* Talking mouth animation */
+    .mouth {
+      width: 70px;
+      height: 16px;
+      border-bottom: 6px solid #00e5ff;
+      border-radius: 0 0 40px 40px;
+      transition: all 0.2s ease;
+    }
+    body.listening .mouth { border-color: #00ff88; width: 45px; }
+    body.thinking .mouth { border-color: #a855f7; width: 35px; }
+    body.talking .mouth {
+      height: 36px;
+      border: 5px solid #00e5ff;
+      border-radius: 20px;
+      animation: talk 0.22s infinite alternate;
+    }
+    @keyframes talk {
+      from { height: 12px; }
+      to { height: 42px; }
+    }
+
+    /* Status & Controls */
+    #status {
+      position: fixed;
+      bottom: 85px;
+      font-size: 16px;
+      color: #a0e9ff;
+      letter-spacing: 0.5px;
+      text-align: center;
+      padding: 0 20px;
+      max-width: 90%;
+    }
+    .controls {
+      position: fixed;
+      bottom: 22px;
+      display: flex;
+      gap: 15px;
+    }
+    button {
+      background: rgba(0, 229, 255, 0.15);
+      border: 2px solid #00e5ff;
+      color: #00e5ff;
+      padding: 12px 24px;
+      border-radius: 30px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:active { background: #00e5ff; color: #06090f; }
+  </style>
+</head>
+<body>
+
+  <div class="face">
+    <div class="eyes">
+      <div class="eye" id="leftEye"><div class="pupil"></div></div>
+      <div class="eye" id="rightEye"><div class="pupil"></div></div>
+    </div>
+    <div class="mouth"></div>
+  </div>
+
+  <div id="status">Tap "Start Voice" and talk to Aura</div>
+
+  <div class="controls">
+    <button onclick="startListening()">Start Voice</button>
+    <button onclick="toggleFullscreen()">Full Screen</button>
+  </div>
+
+  <script>
+    // ====== CONFIG ======
+    const ROBOT_IP = "http://192.168.4.1"; // ESP32-CAM IP
+    const GEMINI_API_KEY = "IKKADA_MEE_API_KEY_PASTE_CHEYANDI";
+    // ====================
+
+    const statusEl = document.getElementById("status");
+    const leftEye = document.getElementById("leftEye");
+    const rightEye = document.getElementById("rightEye");
+
+    // 1. Auto blinking
+    setInterval(() => {
+      leftEye.classList.add("blink");
+      rightEye.classList.add("blink");
+      setTimeout(() => {
+        leftEye.classList.remove("blink");
+        rightEye.classList.remove("blink");
+      }, 180);
+    }, 3800);
+
+    // 2. Full screen toggle
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen();
+      }
+    }
+
+    // 3. Text-to-Speech (Robot Voice Reply)
+    function speak(text) {
+      statusEl.innerText = "Aura: " + text;
+      document.body.classList.remove("thinking");
+      document.body.classList.add("talking");
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "en-IN";
+      utter.rate = 1.0;
+      utter.pitch = 1.1;
+      utter.onend = () => document.body.classList.remove("talking");
+      speechSynthesis.speak(utter);
+    }
+
+    // 4. Send movement command to ESP32-CAM
+    function sendRobotCmd(endpoint, spokenReply) {
+      speak(spokenReply);
+      fetch(`${ROBOT_IP}/${endpoint}`, { mode: "no-cors" })
+        .catch(() => console.log("ESP32-CAM offline or testing mode"));
+    }
+
+    // 5. Gemini AI Question Answering
+    async function askGeminiAI(question) {
+      if (!GEMINI_API_KEY || GEMINI_API_KEY.includes("IKKADA_MEE")) {
+        speak("Please add your Gemini API key in the code first.");
+        return;
+      }
+      document.body.classList.add("thinking");
+      statusEl.innerText = "Aura is thinking...";
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{
+                parts: [{
+                  text: "You are Aura, a friendly AI robot. Reply clearly in 1 or 2 short sentences: " + question
+                }]
+              }]
+            })
+          }
+        );
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "I didn't get a clear answer. Try again.";
+        speak(reply);
+      } catch (err) {
+        document.body.classList.remove("thinking");
+        speak("Sorry, I need internet to answer that question.");
+      }
+    }
+
+    // 6. Voice Recognition (Web Speech API)
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition;
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = "en-IN";
+      recognition.continuous = false;
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        document.body.classList.add("listening");
+        statusEl.innerText = "Listening...";
+      };
+
+      recognition.onresult = (event) => {
+        const cmd = event.results[0][0].transcript.toLowerCase();
+        statusEl.innerText = `Heard: "${cmd}"`;
+        handleCommand(cmd);
+      };
+
+      recognition.onend = () => {
+        document.body.classList.remove("listening");
+      };
+
+      recognition.onerror = (e) => {
+        document.body.classList.remove("listening");
+        statusEl.innerText = "Error: " + e.error + " (Check mic permission)";
+      };
+    } else {
+      statusEl.innerText = "Use Google Chrome on Android for voice commands.";
+    }
+
+    function startListening() {
+      if (recognition) recognition.start();
+    }
+
+    // 7. Route Command: Movement -> ESP32-CAM | Everything else -> Gemini AI
+    function handleCommand(cmd) {
+      if (cmd.includes("forward") || cmd.includes("go straight") || cmd.includes("move front")) {
+        sendRobotCmd("forward", "Moving forward");
+      } else if (cmd.includes("back") || cmd.includes("reverse")) {
+        sendRobotCmd("back", "Moving backward");
+      } else if (cmd.includes("left")) {
+        sendRobotCmd("left", "Turning left");
+      } else if (cmd.includes("right")) {
+        sendRobotCmd("right", "Turning right");
+      } else if (cmd.includes("stop") || cmd.includes("halt")) {
+        sendRobotCmd("stop", "Stopping now");
+      } else {
+        askGeminiAI(cmd);
+      }
+    }
+  </script>
+</body>
+</html>
