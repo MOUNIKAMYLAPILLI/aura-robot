@@ -2,275 +2,348 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Aura Robot - Face & AI</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
     body {
-      background: #06090f;
-      color: #00e5ff;
-      font-family: 'Segoe UI', sans-serif;
+      background: #060b16;
+      color: #fff;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      height: 100vh;
+      min-height: 100vh;
+      padding: 20px;
+      text-align: center;
       overflow: hidden;
-      user-select: none;
     }
 
-    /* Animated Face */
+    /* Animated Face Container */
     .face {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 28px;
-      width: 100%;
+      gap: 32px;
+      margin-bottom: 28px;
     }
-    .eyes {
-      display: flex;
-      gap: 80px;
-      align-items: center;
-    }
+    .eyes { display: flex; gap: 64px; }
     .eye {
-      width: 95px;
-      height: 110px;
-      background: #00e5ff;
+      width: 96px;
+      height: 96px;
+      background: radial-gradient(circle, #80f0ff 0%, #00e5ff 65%, #0099cc 100%);
       border-radius: 50%;
-      box-shadow: 0 0 35px #00e5ff, inset 0 0 18px #ffffff;
-      position: relative;
+      box-shadow: 0 0 36px #00e5ff, 0 0 80px rgba(0, 229, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: blink 4s infinite;
       transition: all 0.25s ease;
     }
-    .pupil {
-      width: 34px;
-      height: 34px;
-      background: #06090f;
+    .eye::after {
+      content: '';
+      width: 28px;
+      height: 28px;
+      background: #060b16;
       border-radius: 50%;
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      transition: transform 0.2s ease;
     }
-
-    /* Blink animation */
-    .eye.blink { height: 10px; border-radius: 10px; }
-
-    /* Listening state (green glow) */
-    body.listening .eye {
-      background: #00ff88;
-      box-shadow: 0 0 40px #00ff88, inset 0 0 15px #fff;
+    .listening .eye {
+      background: radial-gradient(circle, #86efac 0%, #22c55e 70%, #15803d 100%);
+      box-shadow: 0 0 40px #22c55e, 0 0 80px rgba(34, 197, 94, 0.45);
       transform: scale(1.08);
     }
-
-    /* Thinking state (purple glow) */
-    body.thinking .eye {
-      background: #a855f7;
-      box-shadow: 0 0 40px #a855f7, inset 0 0 15px #fff;
+    .thinking .eye {
+      background: radial-gradient(circle, #fde047 0%, #eab308 70%, #a16207 100%);
+      box-shadow: 0 0 40px #eab308, 0 0 80px rgba(234, 179, 8, 0.45);
+    }
+    .speaking .eye {
+      background: radial-gradient(circle, #d8b4fe 0%, #a855f7 70%, #6b21a8 100%);
+      box-shadow: 0 0 40px #a855f7, 0 0 80px rgba(168, 85, 247, 0.45);
+    }
+    @keyframes blink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.1); }
     }
 
-    /* Talking mouth animation */
+    /* Animated Mouth */
     .mouth {
-      width: 70px;
+      width: 72px;
       height: 16px;
       border-bottom: 6px solid #00e5ff;
       border-radius: 0 0 40px 40px;
+      box-shadow: 0 8px 18px rgba(0, 229, 255, 0.5);
       transition: all 0.2s ease;
     }
-    body.listening .mouth { border-color: #00ff88; width: 45px; }
-    body.thinking .mouth { border-color: #a855f7; width: 35px; }
-    body.talking .mouth {
-      height: 36px;
-      border: 5px solid #00e5ff;
-      border-radius: 20px;
-      animation: talk 0.22s infinite alternate;
+    .speaking .mouth {
+      border: none;
+      background: #a855f7;
+      border-radius: 24px;
+      box-shadow: 0 0 24px #a855f7;
+      animation: talk 0.28s infinite alternate;
     }
     @keyframes talk {
-      from { height: 12px; }
-      to { height: 42px; }
+      from { height: 12px; width: 64px; }
+      to { height: 34px; width: 82px; }
     }
 
-    /* Status & Controls */
-    #status {
-      position: fixed;
-      bottom: 85px;
-      font-size: 16px;
-      color: #a0e9ff;
-      letter-spacing: 0.5px;
-      text-align: center;
-      padding: 0 20px;
-      max-width: 90%;
+    /* Status Text */
+    .reply-box {
+      font-size: 1.02rem;
+      color: #e2e8f0;
+      min-height: 52px;
+      max-width: 480px;
+      margin-bottom: 18px;
+      line-height: 1.5;
+      padding: 0 8px;
     }
+
+    /* API Key Box */
+    .key-box {
+      display: none;
+      gap: 8px;
+      margin-bottom: 18px;
+      width: 100%;
+      max-width: 400px;
+      justify-content: center;
+    }
+    .key-box.show { display: flex; }
+    .key-box input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 25px;
+      border: 1px solid #00e5ff;
+      background: #0f172a;
+      color: #fff;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    /* Controls */
     .controls {
-      position: fixed;
-      bottom: 22px;
       display: flex;
-      gap: 15px;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
     }
     button {
-      background: rgba(0, 229, 255, 0.15);
-      border: 2px solid #00e5ff;
+      padding: 11px 22px;
+      font-size: 0.95rem;
+      font-weight: 600;
       color: #00e5ff;
-      padding: 12px 24px;
-      border-radius: 30px;
-      font-size: 16px;
-      font-weight: bold;
+      background: rgba(0, 229, 255, 0.12);
+      border: 2px solid #00e5ff;
+      border-radius: 50px;
       cursor: pointer;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.25);
+      transition: all 0.2s ease;
     }
-    button:active { background: #00e5ff; color: #06090f; }
+    button:active { transform: scale(0.95); }
+    #micBtn.active {
+      color: #fff;
+      background: #22c55e;
+      border-color: #22c55e;
+      box-shadow: 0 0 24px rgba(34, 197, 94, 0.6);
+    }
+    .secondary-btn {
+      color: #cbd5e1;
+      border-color: #475569;
+      background: rgba(255, 255, 255, 0.05);
+      box-shadow: none;
+    }
   </style>
 </head>
 <body>
 
-  <div class="face">
+  <div class="face" id="face">
     <div class="eyes">
-      <div class="eye" id="leftEye"><div class="pupil"></div></div>
-      <div class="eye" id="rightEye"><div class="pupil"></div></div>
+      <div class="eye"></div>
+      <div class="eye"></div>
     </div>
     <div class="mouth"></div>
   </div>
 
-  <div id="status">Tap "Start Voice" and talk to Aura</div>
+  <div class="reply-box" id="replyBox">
+    Aura: Tap "Start Voice" and ask me anything!
+  </div>
+
+  <div class="key-box" id="keyBox">
+    <input type="password" id="apiKeyInput" placeholder="Paste Gemini API Key (AIza...)" />
+    <button onclick="saveApiKey()">Save</button>
+  </div>
 
   <div class="controls">
-    <button onclick="startListening()">Start Voice</button>
-    <button onclick="toggleFullscreen()">Full Screen</button>
+    <button id="micBtn" onclick="startListening()">Start Voice</button>
+    <button class="secondary-btn" onclick="toggleFullScreen()">Full Screen</button>
+    <button class="secondary-btn" onclick="toggleKeyBox()">API Key</button>
   </div>
 
   <script>
-    // ====== CONFIG ======
-    const ROBOT_IP = "http://192.168.4.1"; // ESP32-CAM IP
-    const GEMINI_API_KEY = "IKKADA_MEE_API_KEY_PASTE_CHEYANDI";
-    // ====================
+    const face = document.getElementById('face');
+    const replyBox = document.getElementById('replyBox');
+    const micBtn = document.getElementById('micBtn');
+    const keyBox = document.getElementById('keyBox');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const ROBOT_IP = "http://192.168.4.1";
 
-    const statusEl = document.getElementById("status");
-    const leftEye = document.getElementById("leftEye");
-    const rightEye = document.getElementById("rightEye");
+    // Load saved key from browser storage
+    function getApiKey() {
+      return localStorage.getItem('aura_gemini_key') || '';
+    }
 
-    // 1. Auto blinking
-    setInterval(() => {
-      leftEye.classList.add("blink");
-      rightEye.classList.add("blink");
-      setTimeout(() => {
-        leftEye.classList.remove("blink");
-        rightEye.classList.remove("blink");
-      }, 180);
-    }, 3800);
+    function toggleKeyBox() {
+      keyBox.classList.toggle('show');
+      apiKeyInput.value = getApiKey();
+    }
 
-    // 2. Full screen toggle
-    function toggleFullscreen() {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen();
+    function saveApiKey() {
+      const val = apiKeyInput.value.trim();
+      if (!val) {
+        localStorage.removeItem('aura_gemini_key');
+        replyBox.innerText = 'Aura: API key cleared.';
       } else {
-        document.exitFullscreen();
+        localStorage.setItem('aura_gemini_key', val);
+        replyBox.innerText = 'Aura: API key saved safely! Now tap "Start Voice".';
+      }
+      keyBox.classList.remove('show');
+    }
+
+    // Show key box automatically if no key is saved yet
+    if (!getApiKey()) {
+      keyBox.classList.add('show');
+      replyBox.innerText = 'Aura: Paste your Gemini API key below & click Save!';
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
       }
     }
 
-    // 3. Text-to-Speech (Robot Voice Reply)
-    function speak(text) {
-      statusEl.innerText = "Aura: " + text;
-      document.body.classList.remove("thinking");
-      document.body.classList.add("talking");
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "en-IN";
-      utter.rate = 1.0;
-      utter.pitch = 1.1;
-      utter.onend = () => document.body.classList.remove("talking");
-      speechSynthesis.speak(utter);
+    // Speech Recognition Setup
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'en-IN';
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        face.className = 'face listening';
+        micBtn.classList.add('active');
+        micBtn.innerText = 'Listening...';
+        replyBox.innerText = 'Aura: Listening... speak now!';
+      };
+
+      recognition.onresult = (event) => {
+        const text = event.results[0][0].transcript;
+        handleInput(text);
+      };
+
+      recognition.onerror = (e) => {
+        face.className = 'face';
+        micBtn.classList.remove('active');
+        micBtn.innerText = 'Start Voice';
+        replyBox.innerText = 'Aura: Mic error (' + e.error + '). Tap Start Voice again!';
+      };
+
+      recognition.onend = () => {
+        micBtn.classList.remove('active');
+        micBtn.innerText = 'Start Voice';
+        if (face.classList.contains('listening')) face.className = 'face';
+      };
+    } else {
+      replyBox.innerText = 'Aura: Voice not supported. Please use Google Chrome!';
     }
 
-    // 4. Send movement command to ESP32-CAM
-    function sendRobotCmd(endpoint, spokenReply) {
-      speak(spokenReply);
-      fetch(`${ROBOT_IP}/${endpoint}`, { mode: "no-cors" })
-        .catch(() => console.log("ESP32-CAM offline or testing mode"));
-    }
-
-    // 5. Gemini AI Question Answering
-    async function askGeminiAI(question) {
-      if (!GEMINI_API_KEY || GEMINI_API_KEY.includes("IKKADA_MEE")) {
-        speak("Please add your Gemini API key in the code first.");
-        return;
+    function startListening() {
+      if (recognition) {
+        try { recognition.start(); } catch (err) {}
       }
-      document.body.classList.add("thinking");
-      statusEl.innerText = "Aura is thinking...";
+    }
+
+    function sendCmd(cmd) {
+      fetch(`${ROBOT_IP}/${cmd}`).catch(() => {});
+    }
+
+    // Handle Movement Commands + Real Gemini AI Answers
+    async function handleInput(rawText) {
+      const q = rawText.toLowerCase();
+
+      if (q.includes("forward") || q.includes("go straight")) {
+        sendCmd("forward");
+        return respond("Moving forward!");
+      } else if (q.includes("back") || q.includes("reverse")) {
+        sendCmd("back");
+        return respond("Moving backward!");
+      } else if (q.includes("left")) {
+        sendCmd("left");
+        return respond("Turning left!");
+      } else if (q.includes("right")) {
+        sendCmd("right");
+        return respond("Turning right!");
+      } else if (q.includes("stop") || q.includes("halt")) {
+        sendCmd("stop");
+        return respond("Stopped!");
+      }
+
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        keyBox.classList.add('show');
+        return respond("Please paste your Gemini API key and click Save first.");
+      }
+
+      face.className = 'face thinking';
+      replyBox.innerText = 'Aura: Thinking...';
+
       try {
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
           {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               contents: [{
                 parts: [{
-                  text: "You are Aura, a friendly AI robot. Reply clearly in 1 or 2 short sentences: " + question
+                  text: `You are Aura, a friendly AI robot assistant built by Mouni. Answer briefly in 1 or 2 short sentences for voice playback: ${rawText}`
                 }]
               }]
             })
           }
         );
         const data = await res.json();
-        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "I didn't get a clear answer. Try again.";
-        speak(reply);
+        if (!res.ok) {
+          throw new Error(data.error?.message || 'API Error');
+        }
+        const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || "I didn't get a response.";
+        respond(answer.replace(/\*/g, '').trim());
       } catch (err) {
-        document.body.classList.remove("thinking");
-        speak("Sorry, I need internet to answer that question.");
+        respond("Sorry, I could not connect to Gemini AI. Please check your API key and internet.");
       }
     }
 
-    // 6. Voice Recognition (Web Speech API)
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition;
-
-    if (SpeechRecognition) {
-      recognition = new SpeechRecognition();
-      recognition.lang = "en-IN";
-      recognition.continuous = false;
-      recognition.interimResults = false;
-
-      recognition.onstart = () => {
-        document.body.classList.add("listening");
-        statusEl.innerText = "Listening...";
-      };
-
-      recognition.onresult = (event) => {
-        const cmd = event.results[0][0].transcript.toLowerCase();
-        statusEl.innerText = `Heard: "${cmd}"`;
-        handleCommand(cmd);
-      };
-
-      recognition.onend = () => {
-        document.body.classList.remove("listening");
-      };
-
-      recognition.onerror = (e) => {
-        document.body.classList.remove("listening");
-        statusEl.innerText = "Error: " + e.error + " (Check mic permission)";
-      };
-    } else {
-      statusEl.innerText = "Use Google Chrome on Android for voice commands.";
+    function respond(text) {
+      replyBox.innerText = "Aura: " + text;
+      speak(text);
     }
 
-    function startListening() {
-      if (recognition) recognition.start();
-    }
-
-    // 7. Route Command: Movement -> ESP32-CAM | Everything else -> Gemini AI
-    function handleCommand(cmd) {
-      if (cmd.includes("forward") || cmd.includes("go straight") || cmd.includes("move front")) {
-        sendRobotCmd("forward", "Moving forward");
-      } else if (cmd.includes("back") || cmd.includes("reverse")) {
-        sendRobotCmd("back", "Moving backward");
-      } else if (cmd.includes("left")) {
-        sendRobotCmd("left", "Turning left");
-      } else if (cmd.includes("right")) {
-        sendRobotCmd("right", "Turning right");
-      } else if (cmd.includes("stop") || cmd.includes("halt")) {
-        sendRobotCmd("stop", "Stopping now");
-      } else {
-        askGeminiAI(cmd);
+    function speak(text) {
+      if (!('speechSynthesis' in window)) {
+        face.className = 'face';
+        return;
       }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-IN';
+      utter.rate = 1;
+      utter.pitch = 1.1;
+
+      utter.onstart = () => { face.className = 'face speaking'; };
+      utter.onend = () => { face.className = 'face'; };
+      window.speechSynthesis.speak(utter);
     }
   </script>
 </body>
