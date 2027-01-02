@@ -307,10 +307,10 @@
     <button class="secondary-btn" id="keyBtn" type="button">API Key</button>
   </div>
 
-  <div class="version-tag">v11 - Fixed Buttons + Lazy Vision</div>
+  <div class="version-tag">v11 - Clear Telugu Voice + Lazy Vision</div>
 
   <script>
-    const MODEL = 'gemini-2.5-flash';
+    const MODEL = 'gemini-3.5-flash-lite';
     const ROBOT_IP = 'http://192.168.4.1';
 
     const face = document.getElementById('face');
@@ -330,6 +330,7 @@
     let isSpeaking = false;
     let isThinking = false;
     let currentLang = 'en-IN';
+    let availableVoices = [];
 
     let visionOn = false;
     let cocoModel = null;
@@ -338,6 +339,26 @@
     let lastFaceGreet = 0;
     let lastObjSpeak = 0;
     let lastDetectedObject = '';
+
+    // Preload browser voices so Telugu (te-IN) is selected properly
+    function loadVoices() {
+      availableVoices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+    }
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function pickVoice(lang) {
+      if (!availableVoices.length) loadVoices();
+      const target = lang.toLowerCase();
+      const prefix = target.split('-')[0];
+      return (
+        availableVoices.find(v => v.lang && v.lang.toLowerCase() === target) ||
+        availableVoices.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix)) ||
+        null
+      );
+    }
 
     // ===== Wire up buttons safely =====
     micBtn.addEventListener('click', toggleVoiceMode);
@@ -535,7 +556,7 @@
       replyBox.innerText = currentLang === 'te-IN' ? 'Aura: ఆలోచిస్తున్నాను...' : 'Aura: Thinking...';
 
       const langInstruction = currentLang === 'te-IN'
-        ? 'Reply strictly in simple natural Telugu (using Telugu script).'
+        ? 'Reply strictly in clear, simple, natural spoken Telugu using Telugu script (no English words unless needed).'
         : 'Reply in English.';
 
       try {
@@ -593,8 +614,13 @@
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = currentLang;
-      utter.rate = 1;
-      utter.pitch = 1.1;
+
+      const selectedVoice = pickVoice(currentLang);
+      if (selectedVoice) utter.voice = selectedVoice;
+
+      // Slightly slower rate for clearer Telugu pronunciation
+      utter.rate = currentLang === 'te-IN' ? 0.92 : 1.0;
+      utter.pitch = 1.05;
 
       utter.onstart = () => {
         if (!keepMood) face.className = 'face speaking';
