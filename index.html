@@ -6,12 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>Aura Robot - Face & AI (v10)</title>
-
-  <!-- TensorFlow.js + Object Detection (COCO-SSD) + Face Detection (BlazeFace) -->
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.0.7/dist/blazeface.min.js"></script>
+  <title>Aura Robot - Face & AI (v11)</title>
 
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
@@ -28,7 +23,6 @@
       overflow: hidden;
     }
 
-    /* Small Camera Preview (top-right) */
     #cam {
       position: fixed;
       top: 12px;
@@ -38,13 +32,12 @@
       object-fit: cover;
       border-radius: 10px;
       border: 2px solid rgba(0, 229, 255, 0.55);
-      opacity: 0.8;
+      opacity: 0.85;
       transform: scaleX(-1);
       display: none;
       z-index: 10;
     }
 
-    /* Vision Status Badge (top-left) */
     #visionStatus {
       position: fixed;
       top: 12px;
@@ -59,7 +52,6 @@
       z-index: 10;
     }
 
-    /* SUPER BIG Animated Face */
     .face {
       display: flex;
       flex-direction: column;
@@ -91,7 +83,6 @@
       transition: all 0.2s ease;
     }
 
-    /* Mouth */
     .mouth {
       width: 116px;
       height: 24px;
@@ -101,7 +92,6 @@
       transition: all 0.2s ease;
     }
 
-    /* Expressions */
     .listening .eye {
       background: radial-gradient(circle, #86efac 0%, #22c55e 70%, #15803d 100%);
       box-shadow: 0 0 60px #22c55e, 0 0 120px rgba(34, 197, 94, 0.55);
@@ -218,6 +208,8 @@
       width: 100%;
       max-width: 420px;
       justify-content: center;
+      position: relative;
+      z-index: 20;
     }
     .key-box.show { display: flex; }
     .key-box input {
@@ -236,6 +228,8 @@
       gap: 10px;
       flex-wrap: wrap;
       justify-content: center;
+      position: relative;
+      z-index: 20;
     }
     button {
       padding: 10px 20px;
@@ -274,7 +268,6 @@
       color: #475569;
     }
 
-    /* Mobile screen size */
     @media (max-width: 480px) {
       .eyes { gap: 40px; }
       .eye { width: 145px; height: 145px; }
@@ -303,21 +296,21 @@
 
   <div class="key-box" id="keyBox">
     <input type="password" id="apiKeyInput" placeholder="Paste Gemini API Key (AIza...)" />
-    <button onclick="saveApiKey()">Save</button>
+    <button id="saveKeyBtn" type="button">Save</button>
   </div>
 
   <div class="controls">
-    <button id="micBtn" onclick="toggleVoiceMode()">Start Voice</button>
-    <button id="visionBtn" onclick="toggleVision()">Start Vision</button>
-    <button class="secondary-btn" id="langBtn" onclick="toggleLanguage()">Lang: EN</button>
-    <button class="secondary-btn" onclick="toggleFullScreen()">Full Screen</button>
-    <button class="secondary-btn" onclick="toggleKeyBox()">API Key</button>
+    <button id="micBtn" type="button">Start Voice</button>
+    <button id="visionBtn" type="button">Start Vision</button>
+    <button class="secondary-btn" id="langBtn" type="button">Lang: EN</button>
+    <button class="secondary-btn" id="fsBtn" type="button">Full Screen</button>
+    <button class="secondary-btn" id="keyBtn" type="button">API Key</button>
   </div>
 
-  <div class="version-tag">v10 - Big Eyes + Mood Tags + Telugu + Vision</div>
+  <div class="version-tag">v11 - Fixed Buttons + Lazy Vision</div>
 
   <script>
-    const MODEL = 'gemini-3.5-flash-lite';
+    const MODEL = 'gemini-2.5-flash';
     const ROBOT_IP = 'http://192.168.4.1';
 
     const face = document.getElementById('face');
@@ -327,15 +320,17 @@
     const visionStatusEl = document.getElementById('visionStatus');
     const camEl = document.getElementById('cam');
     const langBtn = document.getElementById('langBtn');
+    const fsBtn = document.getElementById('fsBtn');
+    const keyBtn = document.getElementById('keyBtn');
+    const saveKeyBtn = document.getElementById('saveKeyBtn');
     const keyBox = document.getElementById('keyBox');
     const apiKeyInput = document.getElementById('apiKeyInput');
 
     let handsFree = false;
     let isSpeaking = false;
     let isThinking = false;
-    let currentLang = 'en-IN'; // 'en-IN' or 'te-IN'
+    let currentLang = 'en-IN';
 
-    // Vision state
     let visionOn = false;
     let cocoModel = null;
     let faceModel = null;
@@ -343,6 +338,14 @@
     let lastFaceGreet = 0;
     let lastObjSpeak = 0;
     let lastDetectedObject = '';
+
+    // ===== Wire up buttons safely =====
+    micBtn.addEventListener('click', toggleVoiceMode);
+    visionBtn.addEventListener('click', toggleVision);
+    langBtn.addEventListener('click', toggleLanguage);
+    fsBtn.addEventListener('click', toggleFullScreen);
+    keyBtn.addEventListener('click', toggleKeyBox);
+    saveKeyBtn.addEventListener('click', saveApiKey);
 
     function getApiKey() {
       return (localStorage.getItem('aura_gemini_key') || '').trim();
@@ -394,6 +397,7 @@
       }
     }
 
+    // ===== Speech Recognition =====
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
 
@@ -481,7 +485,6 @@
     async function handleInput(rawText) {
       const q = rawText.toLowerCase();
 
-      // Voice Language Switching
       if (q.includes('speak in telugu') || q.includes('talk in telugu') || q.includes('telugu lo') || q.includes('తెలుగులో')) {
         setLanguage('te-IN');
         return respondWithMood('సరే! ఇక నుండి నేను తెలుగులో మాట్లాడుతాను.', 'happy');
@@ -490,7 +493,6 @@
         return respondWithMood('Sure! I will speak in English now.', 'happy');
       }
 
-      // Motor Commands (English + Telugu + Romanized Telugu)
       if (q.includes('forward') || q.includes('mundhuku') || q.includes('munduku') || q.includes('ముందుకు')) {
         sendCmd('forward');
         return respond(currentLang === 'te-IN' ? 'ముందుకు వెళ్తున్నాను!' : 'Moving forward!');
@@ -502,7 +504,6 @@
         return respond(currentLang === 'te-IN' ? 'ఆగిపోయాను!' : 'Stopped!');
       }
 
-      // Vision query command
       if (q.includes('what do you see') || q.includes('emi kanipisthundhi') || q.includes('ఏమి కనిపిస్తుంది')) {
         if (!visionOn) {
           return respond(currentLang === 'te-IN'
@@ -613,7 +614,29 @@
       window.speechSynthesis.speak(utter);
     }
 
-    // ====== Vision: Camera + Face Detection (BlazeFace) + Object Detection (COCO-SSD) ======
+    // ===== Lazy-load helper for TensorFlow.js scripts =====
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    async function ensureVisionLibs() {
+      if (typeof tf === 'undefined') {
+        await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js');
+      }
+      if (typeof cocoSsd === 'undefined') {
+        await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+      }
+      if (typeof blazeface === 'undefined') {
+        await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.0.7/dist/blazeface.min.js');
+      }
+    }
+
     async function toggleVision() {
       if (visionOn) {
         visionOn = false;
@@ -629,7 +652,7 @@
         return;
       }
 
-      visionStatusEl.innerText = 'Loading AI models...';
+      visionStatusEl.innerText = 'Starting camera...';
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: 'user', width: 320, height: 240 },
@@ -638,6 +661,8 @@
         camEl.srcObject = stream;
         camEl.style.display = 'block';
 
+        visionStatusEl.innerText = 'Loading AI models...';
+        await ensureVisionLibs();
         if (!cocoModel) cocoModel = await cocoSsd.load();
         if (!faceModel) faceModel = await blazeface.load();
 
@@ -658,7 +683,6 @@
       const now = Date.now();
 
       try {
-        // Face Detection
         const faces = await faceModel.estimateFaces(camEl, false);
         const faceCount = faces ? faces.length : 0;
 
@@ -670,7 +694,6 @@
           );
         }
 
-        // Object Detection
         const predictions = await cocoModel.detect(camEl);
         let topObj = '';
         if (predictions && predictions.length > 0 && predictions[0].score > 0.55) {
