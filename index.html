@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>Aura Robot - Cute Face & AI (v12)</title>
+  <title>Aura Robot - Cute Face & AI (v13)</title>
 
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
@@ -98,7 +98,6 @@
       transition: all 0.25s ease;
       overflow: hidden;
     }
-    /* Dark pupil */
     .eye::before {
       content: '';
       width: 86px;
@@ -109,7 +108,6 @@
       transform: translate(0, 4px);
       transition: all 0.25s ease;
     }
-    /* Cute white sparkle catchlight */
     .eye::after {
       content: '';
       width: 34px;
@@ -122,7 +120,6 @@
       transition: all 0.2s ease;
     }
 
-    /* Cute smile mouth */
     .mouth {
       width: 74px;
       height: 30px;
@@ -374,6 +371,7 @@
 
   <div id="visionStatus">Vision: Off</div>
   <video id="cam" autoplay playsinline muted></video>
+  <canvas id="snapCanvas" style="display:none;"></canvas>
 
   <div class="face" id="face">
     <div class="brows">
@@ -404,7 +402,7 @@
     <button class="secondary-btn" id="keyBtn" type="button">API Key</button>
   </div>
 
-  <div class="version-tag">v12 - Cute Face + Telugu Voice + Lazy Vision</div>
+  <div class="version-tag">v13 - Cute Face + Telugu + Gemini Vision</div>
 
   <script>
     const MODEL = 'gemini-3.5-flash-lite';
@@ -416,6 +414,7 @@
     const visionBtn = document.getElementById('visionBtn');
     const visionStatusEl = document.getElementById('visionStatus');
     const camEl = document.getElementById('cam');
+    const snapCanvas = document.getElementById('snapCanvas');
     const langBtn = document.getElementById('langBtn');
     const fsBtn = document.getElementById('fsBtn');
     const keyBtn = document.getElementById('keyBtn');
@@ -597,6 +596,54 @@
       fetch(`${ROBOT_IP}/${cmd}`, { mode: 'no-cors' }).catch(() => {});
     }
 
+    // ===== Capture current camera frame as base64 JPEG for Gemini Vision =====
+    function captureFrameBase64() {
+      if (!camEl.videoWidth || !camEl.videoHeight) return null;
+      snapCanvas.width = 480;
+      snapCanvas.height = Math.round((camEl.videoHeight / camEl.videoWidth) * 480);
+      const ctx = snapCanvas.getContext('2d');
+      ctx.drawImage(camEl, 0, 0, snapCanvas.width, snapCanvas.height);
+      const dataUrl = snapCanvas.toDataURL('image/jpeg', 0.8);
+      return dataUrl.split(',')[1];
+    }
+
+    async function askGeminiWithImage(rawText, base64Image) {
+      const apiKey = getApiKey();
+      const langInstruction = currentLang === 'te-IN'
+        ? 'Reply strictly in clear, simple, natural spoken Telugu using Telugu script (no English words unless needed).'
+        : 'Reply in English.';
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              {
+                text: `You are Aura, a friendly AI robot assistant. Look at this camera photo carefully and identify the main object or scene clearly in 1 or 2 short sentences for voice playback. Start your reply with exactly one emotion tag: [HAPPY], [SURPRISED], or [NORMAL]. ${langInstruction} User asked: ${rawText}`
+              },
+              {
+                inline_data: {
+                  mime_type: 'image/jpeg',
+                  data: base64Image
+                }
+              }
+            ]
+          }]
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+
+      const rawAnswer = data.candidates?.[0]?.content?.parts?.[0]?.text || "[NORMAL] I could not see clearly.";
+      const tagMatch = rawAnswer.match(/^\[(HAPPY|SAD|SURPRISED|ANGRY|NORMAL)\]/i);
+      const mood = tagMatch ? tagMatch[1].toLowerCase() : 'surprised';
+      const cleanAnswer = rawAnswer.replace(/^\[(HAPPY|SAD|SURPRISED|ANGRY|NORMAL)\]\s*/i, '').replace(/\*/g, '').trim();
+      return { cleanAnswer, mood };
+    }
+
     async function handleInput(rawText) {
       const q = rawText.toLowerCase();
 
@@ -619,12 +666,54 @@
         return respond(currentLang === 'te-IN' ? 'ఆగిపోయాను!' : 'Stopped!');
       }
 
-      if (q.includes('what do you see') || q.includes('emi kanipisthundhi') || q.includes('ఏమి కనిపిస్తుంది')) {
+      // ===== Gemini Vision: Identify ANY object in front of camera =====
+      const isVisionQuery =
+        q.includes('what do you see') ||
+        q.includes('what is this') ||
+        q.includes('what is that') ||
+        q.includes('what am i holding') ||
+        q.includes('look at this') ||
+        q.includes('idi enti') ||
+        q.includes('idhi enti') ||
+        q.includes('emi kanipisthundhi') ||
+        q.includes('ఏమి కనిపిస్తుంది') ||
+        q.includes('ఇది ఏంటి') ||
+        q.includes('ఇదేంటి');
+
+      if (isVisionQuery) {
         if (!visionOn) {
           return respond(currentLang === 'te-IN'
             ? 'మొదట స్టార్ట్ విజన్ బటన్ నొక్కండి.'
             : 'Please tap Start Vision first.');
         }
+
+        const apiKey = getApiKey();
+        const frame = captureFrameBase64();
+
+        if (apiKey && frame) {
+          isThinking = true;
+          safeStop();
+          face.className = 'face thinking';
+          replyBox.innerText = currentLang === 'te-IN' ? 'Aura: చూస్తున్నాను...' : 'Aura: Looking...';
+
+          try {
+            const { cleanAnswer, mood } = await askGeminiWithImage(rawText, frame);
+            isThinking = false;
+            return respondWithMood(cleanAnswer, mood);
+          } catch (err) {
+            isThinking = false;
+            if (lastDetectedObject) {
+              return respondWithMood(
+                currentLang === 'te-IN'
+                  ? `నాకు ${lastDetectedObject} కనిపిస్తోంది.`
+                  : `I see a ${lastDetectedObject}.`,
+                'happy'
+              );
+            }
+            return respondWithMood('Error: ' + err.message, 'sad');
+          }
+        }
+
         if (lastDetectedObject) {
           return respondWithMood(
             currentLang === 'te-IN'
@@ -773,7 +862,7 @@
       visionStatusEl.innerText = 'Starting camera...';
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: 320, height: 240 },
+          video: { facingMode: 'user', width: 480, height: 360 },
           audio: false
         });
         camEl.srcObject = stream;
