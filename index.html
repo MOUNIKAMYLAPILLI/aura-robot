@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>Aura Robot - Cute Face & AI (v13)</title>
+  <title>Aura Robot - Cute Face & AI (v14)</title>
 
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
@@ -52,7 +52,7 @@
       z-index: 10;
     }
 
-    /* ===== CUTE ROBOT FACE (Eyebrows + Big Sparkle Eyes + Cute Mouth) ===== */
+    /* ===== CUTE ROBOT FACE ===== */
     .face {
       display: flex;
       flex-direction: column;
@@ -402,7 +402,7 @@
     <button class="secondary-btn" id="keyBtn" type="button">API Key</button>
   </div>
 
-  <div class="version-tag">v13 - Cute Face + Telugu + Gemini Vision</div>
+  <div class="version-tag">v14 - Timed Wheels + Accurate Vision</div>
 
   <script>
     const MODEL = 'gemini-3.5-flash-lite';
@@ -435,6 +435,7 @@
     let lastFaceGreet = 0;
     let lastObjSpeak = 0;
     let lastDetectedObject = '';
+    let stopTimer = null;
 
     function loadVoices() {
       availableVoices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
@@ -592,18 +593,47 @@
       }
     }
 
-    function sendCmd(cmd) {
+    // ===== Timed Motor Commands (auto-stop after requested seconds) =====
+    function sendCmd(cmd, durationMs = 0) {
+      if (stopTimer) {
+        clearTimeout(stopTimer);
+        stopTimer = null;
+      }
       fetch(`${ROBOT_IP}/${cmd}`, { mode: 'no-cors' }).catch(() => {});
+
+      if (durationMs > 0 && cmd !== 'stop') {
+        stopTimer = setTimeout(() => {
+          fetch(`${ROBOT_IP}/stop`, { mode: 'no-cors' }).catch(() => {});
+          stopTimer = null;
+        }, durationMs);
+      }
     }
 
-    // ===== Capture current camera frame as base64 JPEG for Gemini Vision =====
+    function extractDurationMs(text, defaultMs = 1500) {
+      const t = text.toLowerCase();
+      if (t.includes('half second') || t.includes('ara second') || t.includes('అర సెకండ్')) return 500;
+
+      const digitMatch = t.match(/(\d+(?:\.\d+)?)\s*(sec|secs|second|seconds|s|సెకన్లు|సెకండ్|సెకను)?/i);
+      if (digitMatch && digitMatch[1]) {
+        const val = parseFloat(digitMatch[1]);
+        if (val > 0 && val <= 30) return Math.round(val * 1000);
+      }
+
+      const numWords = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+      for (const [word, val] of Object.entries(numWords)) {
+        if (new RegExp(`\\b${word}\\b`).test(t)) return val * 1000;
+      }
+      return defaultMs;
+    }
+
+    // ===== High-res crisp snapshot for accurate Gemini Vision =====
     function captureFrameBase64() {
       if (!camEl.videoWidth || !camEl.videoHeight) return null;
-      snapCanvas.width = 480;
-      snapCanvas.height = Math.round((camEl.videoHeight / camEl.videoWidth) * 480);
+      snapCanvas.width = 640;
+      snapCanvas.height = Math.round((camEl.videoHeight / camEl.videoWidth) * 640);
       const ctx = snapCanvas.getContext('2d');
       ctx.drawImage(camEl, 0, 0, snapCanvas.width, snapCanvas.height);
-      const dataUrl = snapCanvas.toDataURL('image/jpeg', 0.8);
+      const dataUrl = snapCanvas.toDataURL('image/jpeg', 0.9);
       return dataUrl.split(',')[1];
     }
 
@@ -621,7 +651,7 @@
           contents: [{
             parts: [
               {
-                text: `You are Aura, a friendly AI robot assistant. Look at this camera photo carefully and identify the main object or scene clearly in 1 or 2 short sentences for voice playback. Start your reply with exactly one emotion tag: [HAPPY], [SURPRISED], or [NORMAL]. ${langInstruction} User asked: ${rawText}`
+                text: `You are Aura, a friendly AI robot assistant. Look closely at the object held near the center of this camera image. Ignore the background and name the exact object clearly in 1 short sentence for voice playback. If it is blurry or unclear, say so instead of guessing. Start your reply with exactly one emotion tag: [HAPPY], [SURPRISED], or [NORMAL]. ${langInstruction} User asked: ${rawText}`
               },
               {
                 inline_data: {
@@ -656,17 +686,20 @@
       }
 
       if (q.includes('forward') || q.includes('mundhuku') || q.includes('munduku') || q.includes('ముందుకు')) {
-        sendCmd('forward');
-        return respond(currentLang === 'te-IN' ? 'ముందుకు వెళ్తున్నాను!' : 'Moving forward!');
+        const ms = extractDurationMs(q, 1500);
+        const secs = (ms / 1000).toFixed(ms % 1000 === 0 ? 0 : 1);
+        sendCmd('forward', ms);
+        return respond(currentLang === 'te-IN' ? `${secs} సెకన్లు ముందుకు వెళ్తున్నాను!` : `Moving forward for ${secs} seconds!`);
       } else if (q.includes('back') || q.includes('reverse') || q.includes('venakki') || q.includes('venaki') || q.includes('వెనక్కి')) {
-        sendCmd('backward');
-        return respond(currentLang === 'te-IN' ? 'వెనక్కి వెళ్తున్నాను!' : 'Moving backward!');
+        const ms = extractDurationMs(q, 1500);
+        const secs = (ms / 1000).toFixed(ms % 1000 === 0 ? 0 : 1);
+        sendCmd('backward', ms);
+        return respond(currentLang === 'te-IN' ? `${secs} సెకన్లు వెనక్కి వెళ్తున్నాను!` : `Moving backward for ${secs} seconds!`);
       } else if (q.includes('stop') || q.includes('halt') || q.includes('aagu') || q.includes('agu') || q.includes('ఆగు')) {
         sendCmd('stop');
         return respond(currentLang === 'te-IN' ? 'ఆగిపోయాను!' : 'Stopped!');
       }
 
-      // ===== Gemini Vision: Identify ANY object in front of camera =====
       const isVisionQuery =
         q.includes('what do you see') ||
         q.includes('what is this') ||
@@ -862,7 +895,7 @@
       visionStatusEl.innerText = 'Starting camera...';
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: 480, height: 360 },
+          video: { facingMode: 'user', width: 640, height: 480 },
           audio: false
         });
         camEl.srcObject = stream;
@@ -903,7 +936,7 @@
 
         const predictions = await cocoModel.detect(camEl);
         let topObj = '';
-        if (predictions && predictions.length > 0 && predictions[0].score > 0.55) {
+        if (predictions && predictions.length > 0 && predictions[0].score > 0.72) {
           topObj = predictions[0].class;
           lastDetectedObject = topObj;
 
