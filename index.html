@@ -6,7 +6,13 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>Aura Robot - Face & AI (v9)</title>
+  <title>Aura Robot - Face & AI (v10)</title>
+
+  <!-- TensorFlow.js + Object Detection (COCO-SSD) + Face Detection (BlazeFace) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.0.7/dist/blazeface.min.js"></script>
+
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
     body {
@@ -20,6 +26,37 @@
       padding: 16px;
       text-align: center;
       overflow: hidden;
+    }
+
+    /* Small Camera Preview (top-right) */
+    #cam {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      width: 96px;
+      height: 72px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 2px solid rgba(0, 229, 255, 0.55);
+      opacity: 0.8;
+      transform: scaleX(-1);
+      display: none;
+      z-index: 10;
+    }
+
+    /* Vision Status Badge (top-left) */
+    #visionStatus {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      background: rgba(0, 229, 255, 0.12);
+      border: 1px solid rgba(0, 229, 255, 0.4);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      color: #a0e9ff;
+      max-width: 60%;
+      z-index: 10;
     }
 
     /* SUPER BIG Animated Face */
@@ -218,6 +255,12 @@
       border-color: #22c55e;
       box-shadow: 0 0 24px rgba(34, 197, 94, 0.6);
     }
+    #visionBtn.active {
+      color: #fff;
+      background: #0284c7;
+      border-color: #38bdf8;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.55);
+    }
     .secondary-btn {
       color: #cbd5e1;
       border-color: #475569;
@@ -243,6 +286,9 @@
 </head>
 <body>
 
+  <div id="visionStatus">Vision: Off</div>
+  <video id="cam" autoplay playsinline muted></video>
+
   <div class="face" id="face">
     <div class="eyes">
       <div class="eye"></div>
@@ -262,12 +308,13 @@
 
   <div class="controls">
     <button id="micBtn" onclick="toggleVoiceMode()">Start Voice</button>
+    <button id="visionBtn" onclick="toggleVision()">Start Vision</button>
     <button class="secondary-btn" id="langBtn" onclick="toggleLanguage()">Lang: EN</button>
     <button class="secondary-btn" onclick="toggleFullScreen()">Full Screen</button>
     <button class="secondary-btn" onclick="toggleKeyBox()">API Key</button>
   </div>
 
-  <div class="version-tag">v9 - Big Eyes + Mood Tags + Telugu</div>
+  <div class="version-tag">v10 - Big Eyes + Mood Tags + Telugu + Vision</div>
 
   <script>
     const MODEL = 'gemini-3.5-flash-lite';
@@ -275,270 +322,4 @@
 
     const face = document.getElementById('face');
     const replyBox = document.getElementById('replyBox');
-    const micBtn = document.getElementById('micBtn');
-    const langBtn = document.getElementById('langBtn');
-    const keyBox = document.getElementById('keyBox');
-    const apiKeyInput = document.getElementById('apiKeyInput');
-
-    let handsFree = false;
-    let isSpeaking = false;
-    let isThinking = false;
-    let currentLang = 'en-IN'; // 'en-IN' or 'te-IN'
-
-    function getApiKey() {
-      return (localStorage.getItem('aura_gemini_key') || '').trim();
-    }
-
-    function toggleKeyBox() {
-      keyBox.classList.toggle('show');
-      apiKeyInput.value = getApiKey();
-    }
-
-    function saveApiKey() {
-      const val = apiKeyInput.value.trim();
-      if (!val) {
-        localStorage.removeItem('aura_gemini_key');
-        replyBox.innerText = 'Aura: API key cleared.';
-      } else {
-        localStorage.setItem('aura_gemini_key', val);
-        replyBox.innerText = 'Aura: API key saved! Tap "Start Voice" once.';
-      }
-      keyBox.classList.remove('show');
-    }
-
-    function setLanguage(lang) {
-      currentLang = lang;
-      langBtn.innerText = lang === 'te-IN' ? 'Lang: తెలుగు' : 'Lang: EN';
-      if (recognition) recognition.lang = lang;
-    }
-
-    function toggleLanguage() {
-      if (currentLang === 'en-IN') {
-        setLanguage('te-IN');
-        replyBox.innerText = 'Aura: ఇప్పుడు తెలుగులో మాట్లాడండి!';
-      } else {
-        setLanguage('en-IN');
-        replyBox.innerText = 'Aura: Switched to English!';
-      }
-    }
-
-    if (!getApiKey()) {
-      keyBox.classList.add('show');
-      replyBox.innerText = 'Aura: Paste your Gemini API key below & click Save!';
-    }
-
-    function toggleFullScreen() {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      } else {
-        document.exitFullscreen().catch(() => {});
-      }
-    }
-
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-
-    if (SpeechRecognition) {
-      recognition = new SpeechRecognition();
-      recognition.lang = currentLang;
-      recognition.interimResults = false;
-      recognition.continuous = false;
-
-      recognition.onstart = () => {
-        if (!isSpeaking && !isThinking) {
-          face.className = 'face listening';
-          replyBox.innerText = currentLang === 'te-IN'
-            ? 'Aura: వింటున్నాను... మాట్లాడండి!'
-            : 'Aura: Listening... speak anytime!';
-        }
-      };
-
-      recognition.onresult = (event) => {
-        const text = event.results[0][0].transcript;
-        if (text && text.trim()) {
-          handleInput(text.trim());
-        }
-      };
-
-      recognition.onerror = (e) => {
-        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-          handsFree = false;
-          updateMicButton();
-          replyBox.innerText = 'Aura: Mic permission denied. Allow mic in browser settings.';
-        }
-      };
-
-      recognition.onend = () => {
-        if (handsFree && !isSpeaking && !isThinking) {
-          setTimeout(() => {
-            if (handsFree && !isSpeaking && !isThinking) safeStart();
-          }, 300);
-        }
-      };
-    } else {
-      replyBox.innerText = 'Aura: Voice not supported. Please use Google Chrome!';
-    }
-
-    function safeStart() {
-      if (recognition) {
-        try { recognition.start(); } catch (err) {}
-      }
-    }
-    function safeStop() {
-      if (recognition) {
-        try { recognition.stop(); } catch (err) {}
-      }
-    }
-
-    function updateMicButton() {
-      if (handsFree) {
-        micBtn.classList.add('active');
-        micBtn.innerText = 'Listening (Stop)';
-      } else {
-        micBtn.classList.remove('active');
-        micBtn.innerText = 'Start Voice';
-        face.className = 'face';
-      }
-    }
-
-    function toggleVoiceMode() {
-      handsFree = !handsFree;
-      updateMicButton();
-      if (handsFree) {
-        safeStart();
-      } else {
-        safeStop();
-        window.speechSynthesis.cancel();
-        isSpeaking = false;
-        isThinking = false;
-        replyBox.innerText = 'Aura: Hands-free paused.';
-      }
-    }
-
-    function sendCmd(cmd) {
-      fetch(`${ROBOT_IP}/${cmd}`).catch(() => {});
-    }
-
-    async function handleInput(rawText) {
-      const q = rawText.toLowerCase();
-
-      // Voice Language Switching
-      if (q.includes('speak in telugu') || q.includes('talk in telugu') || q.includes('telugu lo') || q.includes('తెలుగులో')) {
-        setLanguage('te-IN');
-        return respondWithMood('సరే! ఇక నుండి నేను తెలుగులో మాట్లాడుతాను.', 'happy');
-      } else if (q.includes('speak in english') || q.includes('talk in english') || q.includes('english lo') || q.includes('ఇంగ్లీష్')) {
-        setLanguage('en-IN');
-        return respondWithMood('Sure! I will speak in English now.', 'happy');
-      }
-
-      // Motor Commands (English + Telugu)
-      if (q.includes('forward') || q.includes('ముందుకు')) {
-        sendCmd('forward');
-        return respond(currentLang === 'te-IN' ? 'ముందుకు వెళ్తున్నాను!' : 'Moving forward!');
-      } else if (q.includes('back') || q.includes('వెనక్కి')) {
-        sendCmd('back');
-        return respond(currentLang === 'te-IN' ? 'వెనక్కి వెళ్తున్నాను!' : 'Moving backward!');
-      } else if (q.includes('left') || q.includes('ఎడమ')) {
-        sendCmd('left');
-        return respond(currentLang === 'te-IN' ? 'ఎడమ వైపు తిరుగుతున్నాను!' : 'Turning left!');
-      } else if (q.includes('right') || q.includes('కుడి')) {
-        sendCmd('right');
-        return respond(currentLang === 'te-IN' ? 'కుడి వైపు తిరుగుతున్నాను!' : 'Turning right!');
-      } else if (q.includes('stop') || q.includes('ఆగు')) {
-        sendCmd('stop');
-        return respond(currentLang === 'te-IN' ? 'ఆగిపోయాను!' : 'Stopped!');
-      }
-
-      const apiKey = getApiKey();
-      if (!apiKey) {
-        keyBox.classList.add('show');
-        return respond('Please paste your Gemini API key and click Save first.');
-      }
-
-      isThinking = true;
-      safeStop();
-      face.className = 'face thinking';
-      replyBox.innerText = currentLang === 'te-IN' ? 'Aura: ఆలోచిస్తున్నాను...' : 'Aura: Thinking...';
-
-      const langInstruction = currentLang === 'te-IN'
-        ? 'Reply strictly in simple natural Telugu (using Telugu script).'
-        : 'Reply in English.';
-
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [{
-                text: `You are Aura, a friendly AI robot assistant built by Mouni. Start EVERY reply with exactly one emotion tag in square brackets: [HAPPY], [SAD], [SURPRISED], [ANGRY], or [NORMAL]. Only mention your name or who built you if the user specifically asks. For all other questions, answer directly and briefly in 1 or 2 short sentences for voice playback without introducing yourself. ${langInstruction} User: ${rawText}`
-              }]
-            }]
-          })
-        });
-
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
-
-        const rawAnswer = data.candidates?.[0]?.content?.parts?.[0]?.text || "[NORMAL] I didn't get a response.";
-        const tagMatch = rawAnswer.match(/^\[(HAPPY|SAD|SURPRISED|ANGRY|NORMAL)\]/i);
-        const mood = tagMatch ? tagMatch[1].toLowerCase() : 'normal';
-        const cleanAnswer = rawAnswer.replace(/^\[(HAPPY|SAD|SURPRISED|ANGRY|NORMAL)\]\s*/i, '').replace(/\*/g, '').trim();
-
-        isThinking = false;
-        respondWithMood(cleanAnswer, mood);
-      } catch (err) {
-        isThinking = false;
-        respondWithMood('Error: ' + err.message, 'sad');
-      }
-    }
-
-    function respondWithMood(text, mood = 'normal') {
-      replyBox.innerText = 'Aura: ' + text;
-      if (mood !== 'normal') {
-        face.className = 'face ' + mood;
-        speak(text, true);
-      } else {
-        speak(text, false);
-      }
-    }
-
-    function respond(text) {
-      respondWithMood(text, 'normal');
-    }
-
-    function speak(text, keepMood = false) {
-      if (!('speechSynthesis' in window)) {
-        if (!keepMood) face.className = 'face';
-        if (handsFree) safeStart();
-        return;
-      }
-      isSpeaking = true;
-      safeStop();
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = currentLang;
-      utter.rate = 1;
-      utter.pitch = 1.1;
-
-      utter.onstart = () => {
-        if (!keepMood) face.className = 'face speaking';
-      };
-      utter.onend = () => {
-        isSpeaking = false;
-        setTimeout(() => {
-          face.className = 'face';
-          if (handsFree) safeStart();
-        }, keepMood ? 900 : 300);
-      };
-      utter.onerror = () => {
-        isSpeaking = false;
-        face.className = 'face';
-        if (handsFree) safeStart();
-      };
-      window.speechSynthesis.speak(utter);
-    }
-  </script>
-</body>
-</html>
+    const micBtn = document
