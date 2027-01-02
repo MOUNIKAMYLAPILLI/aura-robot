@@ -6,12 +6,12 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>Aura Robot - Face & AI (v11)</title>
+  <title>Aura Robot - Cute Face & AI (v12)</title>
 
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
     body {
-      background: #060b16;
+      background: #03070e;
       color: #fff;
       display: flex;
       flex-direction: column;
@@ -52,134 +52,224 @@
       z-index: 10;
     }
 
+    /* ===== CUTE ROBOT FACE (Eyebrows + Big Sparkle Eyes + Cute Mouth) ===== */
     .face {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 44px;
-      margin-bottom: 32px;
+      gap: 18px;
+      margin-bottom: 28px;
       transition: all 0.3s ease;
     }
-    .eyes { display: flex; gap: 90px; }
+
+    .brows {
+      display: flex;
+      gap: 110px;
+      margin-bottom: 2px;
+    }
+    .brow {
+      width: 82px;
+      height: 18px;
+      border-radius: 20px;
+      background: #00e5ff;
+      box-shadow: 0 0 22px #00e5ff, 0 0 42px rgba(0, 229, 255, 0.6);
+      transition: all 0.25s ease;
+    }
+    .brow.left { transform: rotate(-10deg); }
+    .brow.right { transform: rotate(10deg); }
+
+    .eyes {
+      display: flex;
+      gap: 64px;
+      align-items: center;
+    }
     .eye {
-      width: 190px;
-      height: 190px;
-      background: radial-gradient(circle, #80f0ff 0%, #00e5ff 65%, #0099cc 100%);
+      position: relative;
+      width: 156px;
+      height: 156px;
       border-radius: 50%;
-      box-shadow: 0 0 60px #00e5ff, 0 0 120px rgba(0, 229, 255, 0.55);
+      background: radial-gradient(circle, #67f0ff 0%, #00d9ff 58%, #0099cc 100%);
+      box-shadow: 0 0 48px #00e5ff, 0 0 95px rgba(0, 229, 255, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
-      animation: blink 4s infinite;
+      animation: blink 4.2s infinite;
+      transition: all 0.25s ease;
+      overflow: hidden;
+    }
+    /* Dark pupil */
+    .eye::before {
+      content: '';
+      width: 86px;
+      height: 86px;
+      background: #040914;
+      border-radius: 50%;
+      position: absolute;
+      transform: translate(0, 4px);
       transition: all 0.25s ease;
     }
+    /* Cute white sparkle catchlight */
     .eye::after {
       content: '';
-      width: 58px;
-      height: 58px;
-      background: #060b16;
+      width: 34px;
+      height: 34px;
+      background: #ffffff;
       border-radius: 50%;
+      position: absolute;
+      transform: translate(-18px, -16px);
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.9);
       transition: all 0.2s ease;
     }
 
+    /* Cute smile mouth */
     .mouth {
-      width: 116px;
-      height: 24px;
-      border-bottom: 9px solid #00e5ff;
-      border-radius: 0 0 64px 64px;
-      box-shadow: 0 10px 26px rgba(0, 229, 255, 0.55);
-      transition: all 0.2s ease;
+      width: 74px;
+      height: 30px;
+      border-bottom: 11px solid #00e5ff;
+      border-radius: 0 0 50px 50px;
+      box-shadow: 0 8px 22px rgba(0, 229, 255, 0.65);
+      margin-top: -12px;
+      transition: all 0.25s ease;
     }
 
+    /* ===== MOODS ===== */
+    .listening .brow, .listening .mouth {
+      background: #22c55e;
+      border-bottom-color: #22c55e;
+      box-shadow: 0 0 24px #22c55e;
+    }
+    .listening .mouth { background: transparent; }
+    .listening .brow.left { transform: rotate(-14deg) translateY(-6px); }
+    .listening .brow.right { transform: rotate(14deg) translateY(-6px); }
     .listening .eye {
-      background: radial-gradient(circle, #86efac 0%, #22c55e 70%, #15803d 100%);
-      box-shadow: 0 0 60px #22c55e, 0 0 120px rgba(34, 197, 94, 0.55);
+      background: radial-gradient(circle, #86efac 0%, #22c55e 65%, #15803d 100%);
+      box-shadow: 0 0 50px #22c55e, 0 0 95px rgba(34, 197, 94, 0.5);
       transform: scale(1.06);
     }
-    .listening .mouth {
-      border-bottom-color: #22c55e;
-      box-shadow: 0 10px 26px rgba(34, 197, 94, 0.5);
-    }
 
+    .thinking .brow {
+      background: #eab308;
+      box-shadow: 0 0 22px #eab308;
+    }
+    .thinking .brow.left { transform: rotate(6deg) translateY(2px); }
+    .thinking .brow.right { transform: rotate(-12deg) translateY(-8px); }
     .thinking .eye {
-      background: radial-gradient(circle, #fde047 0%, #eab308 70%, #a16207 100%);
-      box-shadow: 0 0 60px #eab308, 0 0 120px rgba(234, 179, 8, 0.55);
+      background: radial-gradient(circle, #fde047 0%, #eab308 65%, #a16207 100%);
+      box-shadow: 0 0 50px #eab308;
     }
+    .thinking .eye::before { transform: translate(10px, -6px); }
+    .thinking .eye::after { transform: translate(-8px, -22px); }
     .thinking .mouth {
-      width: 72px;
-      height: 12px;
-      border-bottom: 7px solid #eab308;
-      border-radius: 0;
-      box-shadow: 0 6px 18px rgba(234, 179, 8, 0.5);
+      width: 56px;
+      height: 10px;
+      border-bottom: 8px solid #eab308;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(234, 179, 8, 0.6);
+      margin-top: 0;
     }
 
+    .speaking .brow {
+      background: #a855f7;
+      box-shadow: 0 0 24px #a855f7;
+    }
     .speaking .eye {
-      background: radial-gradient(circle, #d8b4fe 0%, #a855f7 70%, #6b21a8 100%);
-      box-shadow: 0 0 60px #a855f7, 0 0 120px rgba(168, 85, 247, 0.55);
+      background: radial-gradient(circle, #d8b4fe 0%, #a855f7 65%, #6b21a8 100%);
+      box-shadow: 0 0 50px #a855f7;
     }
     .speaking .mouth {
       border: none;
       background: #a855f7;
-      border-radius: 34px;
-      box-shadow: 0 0 34px #a855f7;
-      animation: talk 0.25s infinite alternate;
+      border-radius: 30px;
+      box-shadow: 0 0 28px #a855f7;
+      margin-top: 0;
+      animation: talk 0.24s infinite alternate;
     }
 
+    .happy .brow {
+      background: #facc15;
+      box-shadow: 0 0 24px #facc15;
+    }
+    .happy .brow.left { transform: rotate(-16deg) translateY(-8px); }
+    .happy .brow.right { transform: rotate(16deg) translateY(-8px); }
     .happy .eye {
-      height: 100px;
-      border-radius: 190px 190px 36px 36px;
-      background: radial-gradient(circle, #fef08a 0%, #facc15 70%, #ca8a04 100%);
-      box-shadow: 0 0 60px #facc15;
+      height: 92px;
+      border-radius: 160px 160px 36px 36px;
+      background: radial-gradient(circle, #fef08a 0%, #facc15 68%, #ca8a04 100%);
+      box-shadow: 0 0 55px #facc15;
+      animation: none;
     }
-    .happy .eye::after { display: none; }
+    .happy .eye::before, .happy .eye::after { display: none; }
     .happy .mouth {
-      width: 136px;
-      height: 52px;
-      border-bottom: 11px solid #facc15;
-      border-radius: 0 0 72px 72px;
-      box-shadow: 0 12px 28px rgba(250, 204, 21, 0.6);
+      width: 108px;
+      height: 44px;
+      border-bottom: 12px solid #facc15;
+      border-radius: 0 0 60px 60px;
+      box-shadow: 0 10px 26px rgba(250, 204, 21, 0.7);
+      margin-top: -6px;
     }
 
+    .sad .brow {
+      background: #3b82f6;
+      box-shadow: 0 0 20px #3b82f6;
+    }
+    .sad .brow.left { transform: rotate(-22deg) translateY(6px); }
+    .sad .brow.right { transform: rotate(22deg) translateY(6px); }
     .sad .eye {
-      background: radial-gradient(circle, #93c5fd 0%, #3b82f6 70%, #1d4ed8 100%);
-      box-shadow: 0 0 56px #3b82f6;
-      transform: scaleY(0.72);
+      background: radial-gradient(circle, #93c5fd 0%, #3b82f6 68%, #1d4ed8 100%);
+      box-shadow: 0 0 46px #3b82f6;
+      transform: scaleY(0.8);
     }
     .sad .mouth {
-      width: 110px;
+      width: 82px;
+      height: 26px;
       border-bottom: none;
-      border-top: 9px solid #3b82f6;
-      border-radius: 64px 64px 0 0;
-      margin-top: 14px;
-      box-shadow: 0 -8px 22px rgba(59, 130, 246, 0.5);
+      border-top: 10px solid #3b82f6;
+      border-radius: 50px 50px 0 0;
+      margin-top: 10px;
+      box-shadow: 0 -8px 20px rgba(59, 130, 246, 0.6);
     }
 
+    .surprised .brow {
+      background: #f43f5e;
+      box-shadow: 0 0 24px #f43f5e;
+    }
+    .surprised .brow.left { transform: rotate(-12deg) translateY(-14px); }
+    .surprised .brow.right { transform: rotate(12deg) translateY(-14px); }
     .surprised .eye {
-      transform: scale(1.16);
-      background: radial-gradient(circle, #fda4af 0%, #f43f5e 70%, #be123c 100%);
-      box-shadow: 0 0 64px #f43f5e;
+      transform: scale(1.12);
+      background: radial-gradient(circle, #fda4af 0%, #f43f5e 68%, #be123c 100%);
+      box-shadow: 0 0 58px #f43f5e;
     }
     .surprised .mouth {
-      width: 56px;
-      height: 56px;
-      border: 8px solid #f43f5e;
+      width: 48px;
+      height: 48px;
+      border: 9px solid #f43f5e;
       border-radius: 50%;
-      box-shadow: 0 0 28px rgba(244, 63, 94, 0.65);
+      box-shadow: 0 0 26px rgba(244, 63, 94, 0.7);
+      margin-top: 2px;
     }
 
+    .angry .brow {
+      background: #ef4444;
+      box-shadow: 0 0 24px #ef4444;
+    }
+    .angry .brow.left { transform: rotate(22deg) translateY(8px); }
+    .angry .brow.right { transform: rotate(-22deg) translateY(8px); }
     .angry .eye {
-      height: 118px;
-      background: radial-gradient(circle, #fca5a5 0%, #ef4444 70%, #b91c1c 100%);
-      box-shadow: 0 0 60px #ef4444;
-      border-radius: 32px 32px 110px 110px;
+      height: 104px;
+      background: radial-gradient(circle, #fca5a5 0%, #ef4444 68%, #b91c1c 100%);
+      box-shadow: 0 0 52px #ef4444;
+      border-radius: 30px 30px 90px 90px;
     }
     .angry .mouth {
-      width: 104px;
+      width: 84px;
+      height: 22px;
       border-bottom: none;
-      border-top: 9px solid #ef4444;
-      border-radius: 44px 44px 0 0;
-      box-shadow: 0 -8px 22px rgba(239, 68, 68, 0.55);
+      border-top: 10px solid #ef4444;
+      border-radius: 40px 40px 0 0;
+      margin-top: 8px;
+      box-shadow: 0 -8px 20px rgba(239, 68, 68, 0.65);
     }
 
     @keyframes blink {
@@ -187,16 +277,16 @@
       95% { transform: scaleY(0.1); }
     }
     @keyframes talk {
-      from { height: 20px; width: 96px; }
-      to { height: 52px; width: 124px; }
+      from { height: 18px; width: 64px; }
+      to { height: 42px; width: 88px; }
     }
 
     .reply-box {
       font-size: 1.05rem;
       color: #e2e8f0;
-      min-height: 54px;
+      min-height: 52px;
       max-width: 520px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       line-height: 1.5;
       padding: 0 10px;
     }
@@ -269,11 +359,14 @@
     }
 
     @media (max-width: 480px) {
-      .eyes { gap: 40px; }
-      .eye { width: 145px; height: 145px; }
-      .eye::after { width: 44px; height: 44px; }
-      .happy .eye { height: 76px; }
-      .angry .eye { height: 90px; }
+      .brows { gap: 76px; }
+      .brow { width: 64px; height: 14px; }
+      .eyes { gap: 38px; }
+      .eye { width: 128px; height: 128px; }
+      .eye::before { width: 70px; height: 70px; }
+      .eye::after { width: 26px; height: 26px; transform: translate(-14px, -13px); }
+      .happy .eye { height: 74px; }
+      .angry .eye { height: 84px; }
     }
   </style>
 </head>
@@ -283,6 +376,10 @@
   <video id="cam" autoplay playsinline muted></video>
 
   <div class="face" id="face">
+    <div class="brows">
+      <div class="brow left"></div>
+      <div class="brow right"></div>
+    </div>
     <div class="eyes">
       <div class="eye"></div>
       <div class="eye"></div>
@@ -307,7 +404,7 @@
     <button class="secondary-btn" id="keyBtn" type="button">API Key</button>
   </div>
 
-  <div class="version-tag">v11 - Clear Telugu Voice + Lazy Vision</div>
+  <div class="version-tag">v12 - Cute Face + Telugu Voice + Lazy Vision</div>
 
   <script>
     const MODEL = 'gemini-3.5-flash-lite';
@@ -340,7 +437,6 @@
     let lastObjSpeak = 0;
     let lastDetectedObject = '';
 
-    // Preload browser voices so Telugu (te-IN) is selected properly
     function loadVoices() {
       availableVoices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
     }
@@ -360,7 +456,6 @@
       );
     }
 
-    // ===== Wire up buttons safely =====
     micBtn.addEventListener('click', toggleVoiceMode);
     visionBtn.addEventListener('click', toggleVision);
     langBtn.addEventListener('click', toggleLanguage);
@@ -418,7 +513,6 @@
       }
     }
 
-    // ===== Speech Recognition =====
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
 
@@ -618,7 +712,6 @@
       const selectedVoice = pickVoice(currentLang);
       if (selectedVoice) utter.voice = selectedVoice;
 
-      // Slightly slower rate for clearer Telugu pronunciation
       utter.rate = currentLang === 'te-IN' ? 0.92 : 1.0;
       utter.pitch = 1.05;
 
@@ -640,7 +733,6 @@
       window.speechSynthesis.speak(utter);
     }
 
-    // ===== Lazy-load helper for TensorFlow.js scripts =====
     function loadScript(src) {
       return new Promise((resolve, reject) => {
         const s = document.createElement('script');
